@@ -1,4 +1,4 @@
-import { App, Plugin, TAbstractFile, TFile } from "obsidian";
+import { App, Plugin, TAbstractFile, TFile, Vault } from "obsidian";
 import { LibraryIndexState } from "../core/index-state";
 import { MemeEntry, MemeMetaRecord, PluginSettings, SearchMatch } from "../types";
 import { FavoriteCommandManager } from "./favorite-commands";
@@ -93,7 +93,15 @@ export class LibraryIndex {
 		this.state.setLibraryFolder(this.settings.libraryFolder);
 		this.metaStore.setLibraryFolder(this.settings.libraryFolder);
 		const metadata = await this.metaStore.load();
-		const paths = this.app.vault.getFiles().map((f) => f.path);
+		const folder = this.app.vault.getFolderByPath(this.settings.libraryFolder);
+		const paths: string[] = [];
+		if (folder) {
+			Vault.recurseChildren(folder, (child: TAbstractFile) => {
+				if (child instanceof TFile) {
+					paths.push(child.path);
+				}
+			});
+		}
 		this.state.rebuild(paths, metadata, this.settings.recentPaths);
 		this.emitChange();
 	}

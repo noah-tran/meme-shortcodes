@@ -1,4 +1,11 @@
-import { App, Notice, Plugin, PluginSettingTab, Setting } from "obsidian";
+import {
+	App,
+	Notice,
+	Plugin,
+	PluginSettingTab,
+	Setting,
+	SettingDefinitionItem,
+} from "obsidian";
 import { normalizeVaultPath } from "../core/slugify";
 import { DEFAULT_SETTINGS, PluginSettings } from "../types";
 import { LibraryIndex } from "../vault/library-index";
@@ -8,6 +15,7 @@ export class MemeSettingsTab extends PluginSettingTab {
 	private settings: PluginSettings;
 	private index: LibraryIndex;
 	private saveSettings: () => Promise<void>;
+	private customSizeMode: boolean;
 
 	constructor(
 		app: App,
@@ -20,6 +28,216 @@ export class MemeSettingsTab extends PluginSettingTab {
 		this.settings = settings;
 		this.index = index;
 		this.saveSettings = saveSettings;
+		this.customSizeMode =
+			!this.settings.sizePresets.includes(this.settings.defaultSize) &&
+			this.settings.defaultSize !== 0;
+	}
+
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		const sizeOptions: Record<string, string> = {};
+		for (const size of this.settings.sizePresets) {
+			sizeOptions[String(size)] = `${size}px`;
+		}
+		sizeOptions["0"] = "Original (no size)";
+		sizeOptions["custom"] = "Custom";
+
+		return [
+			{
+				name: "Library folder",
+				desc: "Vault folder containing your meme and emoji images.",
+				control: {
+					type: "folder",
+					key: "libraryFolder",
+					defaultValue: DEFAULT_SETTINGS.libraryFolder,
+					placeholder: DEFAULT_SETTINGS.libraryFolder,
+				},
+			},
+			{
+				name: "Inline trigger",
+				desc: "Characters that open the inline shortcode popover (for example : or ;;). Must not contain spaces.",
+				control: {
+					type: "text",
+					key: "trigger",
+					defaultValue: DEFAULT_SETTINGS.trigger,
+					placeholder: DEFAULT_SETTINGS.trigger,
+					validate: (val: string) => {
+						if (val.trim().length === 0 || /\s/.test(val)) {
+							return "Trigger cannot be empty or contain spaces.";
+						}
+						return undefined;
+					},
+				},
+			},
+			{
+				name: "Insert format",
+				desc: "Syntax inserted into notes when you pick a meme.",
+				control: {
+					type: "dropdown",
+					key: "insertFormat",
+					defaultValue: DEFAULT_SETTINGS.insertFormat,
+					options: {
+						wikilink: "Wikilink (![[file.ext|size]])",
+						markdown: "Standard markdown (![shortcode](path))",
+					},
+				},
+			},
+			{
+				name: "Default size",
+				desc: "Default image width in pixels (set to original to omit size).",
+				control: {
+					type: "dropdown",
+					key: "defaultSizePreset",
+					defaultValue: String(DEFAULT_SETTINGS.defaultSize),
+					options: sizeOptions,
+				},
+			},
+			{
+				name: "Custom size (px)",
+				desc: "Width in pixels (1 to 2048).",
+				visible: () => this.customSizeMode,
+				control: {
+					type: "number",
+					key: "customSize",
+					defaultValue: DEFAULT_SETTINGS.defaultSize,
+					placeholder: "64",
+					min: 0,
+					max: 2048,
+					step: 1,
+				},
+			},
+			{
+				name: "Recent items limit",
+				desc: "Maximum number of recently used memes to remember (5 to 100).",
+				control: {
+					type: "number",
+					key: "recentLimit",
+					defaultValue: DEFAULT_SETTINGS.recentLimit,
+					placeholder: "30",
+					min: 5,
+					max: 100,
+					step: 1,
+				},
+			},
+			{
+				type: "group",
+				heading: "Library and hotkeys",
+				items: [
+					{
+						name: "Add or import memes",
+						desc: "Add images from files, clipboard, or a .zip pack.",
+						render: (setting: Setting) => {
+							setting.addButton((btn) => {
+								btn.setButtonText("Open add modal")
+									.setCta()
+									.onClick(() => {
+										new AddMemeModal(this.app, this.index, () => this.settings).open();
+									});
+							});
+						},
+					},
+					{
+						name: "Rebuild index",
+						desc: `Currently indexed: ${this.index.getEntries().length} items.`,
+						render: (setting: Setting) => {
+							setting.addButton((btn) => {
+								btn.setButtonText("Rebuild").onClick(() => {
+									void this.index.rebuildFromVault().then(() => {
+										new Notice(`Indexed ${this.index.getEntries().length} memes.`);
+										this.update();
+									});
+								});
+							});
+						},
+					},
+					{
+						name: "Hotkeys",
+						desc: "No default hotkeys are assigned. Bind custom hotkeys for Insert meme, Insert last used meme, or any Insert favorite command in Settings -> Hotkeys.",
+					},
+				],
+			},
+		];
+	}
+
+	getControlValue(key: string): unknown {
+		switch (key) {
+			case "libraryFolder":
+				return this.settings.libraryFolder;
+			case "trigger":
+				return this.settings.trigger;
+			case "insertFormat":
+				return this.settings.insertFormat;
+			case "defaultSizePreset":
+				return this.customSizeMode ? "custom" : String(this.settings.defaultSize);
+			case "customSize":
+				return this.settings.defaultSize;
+			case "recentLimit":
+				return this.settings.recentLimit;
+			default:
+				return undefined;
+		}
+	}
+
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		switch (key) {
+			case "libraryFolder": {
+				const raw = typeof value === "string" ? value : "";
+				const normalized = normalizeVaultPath(raw) || DEFAULT_SETTINGS.libraryFolder;
+				this.settings.libraryFolder = normalized;
+				await this.saveSettings();
+				await this.index.rebuildFromVault();
+				this.update();
+				break;
+			}
+			case "trigger": {
+				const str = typeof value === "string" ? value : "";
+				if (str.trim().length > 0 && !/\s/.test(str)) {
+					this.settings.trigger = str;
+					await this.saveSettings();
+				}
+				break;
+			}
+			case "insertFormat": {
+				this.settings.insertFormat = value === "markdown" ? "markdown" : "wikilink";
+				await this.saveSettings();
+				break;
+			}
+			case "defaultSizePreset": {
+				const str = typeof value === "string" ? value : "";
+				if (str === "custom") {
+					this.customSizeMode = true;
+					this.update();
+					break;
+				}
+				this.customSizeMode = false;
+				const parsed = Number(str);
+				if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 2048) {
+					this.settings.defaultSize = Math.round(parsed);
+					await this.saveSettings();
+				}
+				this.update();
+				break;
+			}
+			case "customSize": {
+				const parsed = Number(value);
+				if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 2048) {
+					this.settings.defaultSize = Math.round(parsed);
+					await this.saveSettings();
+				}
+				break;
+			}
+			case "recentLimit": {
+				const parsed = Number(value);
+				if (Number.isFinite(parsed) && parsed >= 5 && parsed <= 100) {
+					this.settings.recentLimit = Math.round(parsed);
+					this.settings.recentPaths = this.settings.recentPaths.slice(
+						0,
+						this.settings.recentLimit
+					);
+					await this.saveSettings();
+				}
+				break;
+			}
+		}
 	}
 
 	display(): void {
@@ -148,17 +366,18 @@ export class MemeSettingsTab extends PluginSettingTab {
 				});
 			});
 
-		new Setting(containerEl)
+		const rebuildSetting = new Setting(containerEl)
 			.setName("Rebuild index")
-			.setDesc(`Currently indexed: ${this.index.getEntries().length} items.`)
-			.addButton((btn) => {
-				btn.setButtonText("Rebuild").onClick(() => {
-					void this.index.rebuildFromVault().then(() => {
-						new Notice(`Indexed ${this.index.getEntries().length} memes.`);
-						this.display();
-					});
+			.setDesc(`Currently indexed: ${this.index.getEntries().length} items.`);
+		rebuildSetting.addButton((btn) => {
+			btn.setButtonText("Rebuild").onClick(() => {
+				void this.index.rebuildFromVault().then(() => {
+					const count = this.index.getEntries().length;
+					rebuildSetting.setDesc(`Currently indexed: ${count} items.`);
+					new Notice(`Indexed ${count} memes.`);
 				});
 			});
+		});
 
 		new Setting(containerEl)
 			.setName("Hotkeys")

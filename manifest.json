@@ -1,7 +1,7 @@
 {
   "id": "meme-shortcodes",
   "name": "Meme Shortcodes",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "1.7.2",
   "description": "Insert custom memes and reaction images using :shortcodes and a visual picker.",
   "author": "noah-tran",
