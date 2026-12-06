@@ -246,6 +246,13 @@
 	font-size: var(--font-ui-small);
 }
 
+.meme-paste-input {
+	width: 100%;
+	max-width: 280px;
+	min-height: 40px;
+	text-align: center;
+}
+
 .meme-pending-form {
 	margin-top: 14px;
 	display: flex;

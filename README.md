@@ -53,7 +53,7 @@ No default hotkeys are shipped. You can bind your own hotkeys in **Settings → 
 | **Insert meme** | Opens the visual Picker modal and inserts the selected meme at the cursor (replacing any active selection). |
 | **Insert last used meme** | Immediately inserts your most recently used meme with no modal. |
 | **Insert meme by shortcode** | Opens a keyboard-only fuzzy search modal (type to filter, press `Enter` to insert). |
-| **Add meme from clipboard** | Reads an image from your clipboard, saves it to your library folder, and prompts for a shortcode (falls back to the paste zone on restricted mobile WebViews). |
+| **Add meme from clipboard** | Opens the Add meme paste dialog — press `Ctrl+V` / `Cmd+V` (or paste on mobile) to save an image and choose a shortcode. |
 | **Insert favorite: `<shortcode>`** | Dynamically registered for every meme marked as a favorite, allowing per-meme custom hotkeys. |
 
 ---

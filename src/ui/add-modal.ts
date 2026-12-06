@@ -5,12 +5,6 @@ import { PluginSettings, SupportedImageExt } from "../types";
 import { saveImageBytesToLibrary } from "../vault/file-ops";
 import { LibraryIndex } from "../vault/library-index";
 
-export interface InitialClipboardImage {
-	bytes: Uint8Array;
-	ext: SupportedImageExt;
-	suggestedSlug: string;
-}
-
 type AddTab = "file" | "paste" | "zip";
 
 const MIME_TO_EXT: Record<string, SupportedImageExt> = {
@@ -28,7 +22,6 @@ export function mimeTypeToExt(mime: string): SupportedImageExt | null {
 export class AddMemeModal extends Modal {
 	private index: LibraryIndex;
 	private getSettings: () => PluginSettings;
-	private initialImage: InitialClipboardImage | null;
 	private initialTab: AddTab;
 	private onAdded?: () => void;
 
@@ -47,23 +40,15 @@ export class AddMemeModal extends Modal {
 		getSettings: () => PluginSettings,
 		options?: {
 			initialTab?: AddTab;
-			initialImage?: InitialClipboardImage | null;
 			onAdded?: () => void;
 		}
 	) {
 		super(app);
 		this.index = index;
 		this.getSettings = getSettings;
-		this.initialImage = options?.initialImage ?? null;
-		this.initialTab = options?.initialTab ?? (this.initialImage ? "paste" : "file");
+		this.initialTab = options?.initialTab ?? "file";
 		this.activeTab = this.initialTab;
 		this.onAdded = options?.onAdded;
-
-		if (this.initialImage) {
-			this.pendingBytes = this.initialImage.bytes;
-			this.pendingExt = this.initialImage.ext;
-			this.desiredSlug = this.initialImage.suggestedSlug;
-		}
 	}
 
 	onOpen(): void {
@@ -187,14 +172,22 @@ export class AddMemeModal extends Modal {
 	private renderPasteTab(container: HTMLElement): void {
 		const pasteBox = container.createDiv({ cls: "meme-dropzone" });
 		pasteBox.createDiv({
-			text: "Press Ctrl+V / Cmd+V anywhere in this dialog to paste an image.",
+			text: "Press Ctrl+V / Cmd+V anywhere in this dialog, or paste into the box below on mobile.",
 			cls: "meme-dropzone-text",
 		});
 
-		const readBtn = pasteBox.createEl("button", { text: "Read from clipboard" });
-		readBtn.addEventListener("click", () => {
-			void this.readClipboardButton();
+		const pasteInput = pasteBox.createEl("input", {
+			cls: "meme-paste-input",
+			attr: {
+				type: "text",
+				placeholder: "Tap here and paste an image...",
+				"aria-label": "Paste an image here",
+			},
 		});
+		pasteInput.addEventListener("input", () => {
+			pasteInput.value = "";
+		});
+		window.setTimeout(() => pasteInput.focus(), 20);
 
 		this.renderPendingImageForm(container);
 	}
@@ -247,31 +240,6 @@ export class AddMemeModal extends Modal {
 		this.pendingExt = ext;
 		this.desiredSlug = slugifyFilename(file.name);
 		this.renderBody();
-	}
-
-	private async readClipboardButton(): Promise<void> {
-		try {
-			const clipItems = await navigator.clipboard.read();
-			for (const item of clipItems) {
-				for (const type of item.types) {
-					const ext = mimeTypeToExt(type);
-					if (ext) {
-						const blob = await item.getType(type);
-						const buf = await blob.arrayBuffer();
-						this.pendingBytes = new Uint8Array(buf);
-						this.pendingExt = ext;
-						if (!this.desiredSlug) {
-							this.desiredSlug = "clipboard-meme";
-						}
-						this.renderBody();
-						return;
-					}
-				}
-			}
-			new Notice("No image found in clipboard.");
-		} catch {
-			new Notice("Clipboard read is restricted here. Press Ctrl+V / Cmd+V to paste directly.");
-		}
 	}
 
 	private renderPendingImageForm(container: HTMLElement): void {

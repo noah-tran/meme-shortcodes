@@ -2,7 +2,7 @@ import { Editor, MarkdownView, Notice, Plugin } from "obsidian";
 import { formatMemeEmbed } from "./core/format";
 import { normalizeSettings } from "./settings";
 import { MemeEntry, PluginSettings } from "./types";
-import { AddMemeModal, InitialClipboardImage, mimeTypeToExt } from "./ui/add-modal";
+import { AddMemeModal } from "./ui/add-modal";
 import { PickerModal } from "./ui/picker-modal";
 import { QuickShortcodeModal } from "./ui/quick-shortcode-modal";
 import { MemeSettingsTab } from "./ui/settings-tab";
@@ -82,7 +82,9 @@ export default class MemeShortcodesPlugin extends Plugin {
 			id: "add-from-clipboard",
 			name: "Add meme from clipboard",
 			callback: () => {
-				void this.handleAddFromClipboard();
+				new AddMemeModal(this.app, this.index, () => this.settings, {
+					initialTab: "paste",
+				}).open();
 			},
 		});
 
@@ -158,33 +160,4 @@ export default class MemeShortcodesPlugin extends Plugin {
 		this.insertIntoEditor(entry, editor, this.getActiveFilePath());
 	}
 
-	private async handleAddFromClipboard(): Promise<void> {
-		let initialImage: InitialClipboardImage | null = null;
-		try {
-			const clipItems = await navigator.clipboard.read();
-			for (const item of clipItems) {
-				for (const type of item.types) {
-					const ext = mimeTypeToExt(type);
-					if (ext) {
-						const blob = await item.getType(type);
-						const buf = await blob.arrayBuffer();
-						initialImage = {
-							bytes: new Uint8Array(buf),
-							ext,
-							suggestedSlug: "clipboard-meme",
-						};
-						break;
-					}
-				}
-				if (initialImage) break;
-			}
-		} catch {
-			// Fallback gracefully to the Add modal paste zone on restricted WebViews.
-		}
-
-		new AddMemeModal(this.app, this.index, () => this.settings, {
-			initialTab: "paste",
-			initialImage,
-		}).open();
-	}
 }
