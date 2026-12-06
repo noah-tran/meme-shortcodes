@@ -3,6 +3,7 @@ import {
 	Notice,
 	Plugin,
 	PluginSettingTab,
+	requireApiVersion,
 	Setting,
 	SettingDefinitionItem,
 } from "obsidian";
@@ -143,7 +144,9 @@ export class MemeSettingsTab extends PluginSettingTab {
 								btn.setButtonText("Rebuild").onClick(() => {
 									void this.index.rebuildFromVault().then(() => {
 										new Notice(`Indexed ${this.index.getEntries().length} memes.`);
-										this.update();
+										if (requireApiVersion("1.13.0")) {
+											this.update();
+										}
 									});
 								});
 							});
@@ -185,7 +188,9 @@ export class MemeSettingsTab extends PluginSettingTab {
 				this.settings.libraryFolder = normalized;
 				await this.saveSettings();
 				await this.index.rebuildFromVault();
-				this.update();
+				if (requireApiVersion("1.13.0")) {
+					this.update();
+				}
 				break;
 			}
 			case "trigger": {
@@ -205,7 +210,9 @@ export class MemeSettingsTab extends PluginSettingTab {
 				const str = typeof value === "string" ? value : "";
 				if (str === "custom") {
 					this.customSizeMode = true;
-					this.update();
+					if (requireApiVersion("1.13.0")) {
+						this.update();
+					}
 					break;
 				}
 				this.customSizeMode = false;
@@ -214,7 +221,9 @@ export class MemeSettingsTab extends PluginSettingTab {
 					this.settings.defaultSize = Math.round(parsed);
 					await this.saveSettings();
 				}
-				this.update();
+				if (requireApiVersion("1.13.0")) {
+					this.update();
+				}
 				break;
 			}
 			case "customSize": {
