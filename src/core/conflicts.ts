@@ -32,7 +32,7 @@ export function resolveShortcodeConflicts<T extends ConflictInputItem>(
 	});
 
 	const used = new Set<string>();
-	const results: Array<ResolvedShortcodeItem<T> | null> = new Array(sorted.length).fill(null);
+	const results = new Array<ResolvedShortcodeItem<T> | null>(sorted.length).fill(null);
 	const deferredIndices: number[] = [];
 
 	// Pass 1: reserve natural slugs where available.

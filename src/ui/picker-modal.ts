@@ -71,7 +71,7 @@ export class PickerModal extends Modal {
 		this.refreshAll();
 
 		if (!Platform.isMobile) {
-			setTimeout(() => searchInput.focus(), 20);
+			window.setTimeout(() => searchInput.focus(), 20);
 		}
 	}
 

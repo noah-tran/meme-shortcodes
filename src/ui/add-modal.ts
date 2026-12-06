@@ -310,7 +310,7 @@ export class AddMemeModal extends Modal {
 					this.desiredSlug = val;
 					updatePreview(val);
 				});
-				setTimeout(() => text.inputEl.focus(), 20);
+				window.setTimeout(() => text.inputEl.focus(), 20);
 			});
 
 		const actions = formWrap.createDiv({ cls: "meme-modal-actions" });

@@ -1,6 +1,6 @@
 import { App, Notice, Plugin, PluginSettingTab, Setting } from "obsidian";
 import { normalizeVaultPath } from "../core/slugify";
-import { DEFAULT_SETTINGS, InsertFormat, PluginSettings } from "../types";
+import { DEFAULT_SETTINGS, PluginSettings } from "../types";
 import { LibraryIndex } from "../vault/library-index";
 import { AddMemeModal } from "./add-modal";
 
