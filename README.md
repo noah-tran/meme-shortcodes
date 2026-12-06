@@ -1,7 +1,7 @@
 # Meme Shortcodes
 
 [![GitHub release](https://img.shields.io/github/v/release/noah-tran/meme-shortcodes)](https://github.com/noah-tran/meme-shortcodes/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: AGPL-3.0-or-later](https://img.shields.io/badge/License-AGPL--3.0--or--later-blue.svg)](LICENSE)
 ![Platform: Desktop & Mobile](https://img.shields.io/badge/Platform-Desktop%20%26%20Mobile-purple)
 
 An unbranded, local-first Obsidian community plugin for inserting custom memes, stickers, and reaction images using `:shortcodes`, a visual picker, or custom hotkeys—on both Desktop and Mobile (`minAppVersion: 1.7.2`).
@@ -98,4 +98,6 @@ npm run build
 
 ## License
 
-[MIT](LICENSE) © 2026 [noah-tran](https://github.com/noah-tran)
+Copyright (c) 2026 [noah-tran](https://github.com/noah-tran)
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version (`AGPL-3.0-or-later`). See [LICENSE](LICENSE) for the full text.

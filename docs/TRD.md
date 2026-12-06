@@ -104,7 +104,7 @@ flowchart LR
 │   ├── index-updates.test.ts
 │   └── zip-parser.test.ts
 ├── AGENTS.md
-├── LICENSE                          # MIT
+├── LICENSE                          # AGPL-3.0-or-later
 ├── manifest.json
 ├── package.json
 ├── styles.css
