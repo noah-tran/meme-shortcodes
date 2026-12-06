@@ -1,7 +1,7 @@
 # Product Requirements Document (PRD)
 
 > **Status:** Approved — Implementing **Meme Shortcodes** (`meme-shortcodes`), Option A (strict zero-network MVP), and `<libraryFolder>/_meta.json` metadata storage.  
-> **License:** AGPL-3.0-or-later  
+> **License:** GPL-3.0-or-later  
 > **Platform:** Obsidian Desktop & Mobile (`isDesktopOnly: false`, `minAppVersion: "1.7.2"`)
 
 ---
@@ -128,7 +128,7 @@ Online meme/GIF sources will be added in Phase 2. All online sources are **OFF b
 ## 6. Hard Constraints & Obsidian Compliance
 
 - **Zero bundled meme images** in the repository or release artifacts.
-- **AGPL-3.0-or-later License** (`LICENSE` file at repo root).
+- **GPL-3.0-or-later License** (`LICENSE` file at repo root).
 - **Zero network calls in MVP** (pending resolution of Open Decision #2 regarding URL import).
 - **Obsidian Guidelines:**
   - Use `app.vault` and `app.fileManager` APIs rather than `vault.adapter` wherever possible.

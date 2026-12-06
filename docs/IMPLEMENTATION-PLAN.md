@@ -26,7 +26,7 @@
 - Initialize `package.json` matching `obsidian-sample-plugin` scripts (`dev`, `build`, `test`, `typecheck`).
 - Install `fflate` (runtime) and `typescript`, `esbuild`, `builtin-modules`, `obsidian`, `vitest`, `@types/node` (dev).
 - Create `manifest.json` using the user-approved plugin ID/name, `minAppVersion: "1.7.2"`, `isDesktopOnly: false`.
-- Create AGPL-3.0-or-later `LICENSE` and `.gitignore` (`node_modules/`, `main.js`, `*.zip`, `.DS_Store`).
+- Create GPL-3.0-or-later `LICENSE` and `.gitignore` (`node_modules/`, `main.js`, `*.zip`, `.DS_Store`).
 - **Exit criteria:** `npm.cmd run build` and `npm.cmd test` execute cleanly with a smoke test.
 
 ### Phase 1: Pure Core Logic (`src/core/`)

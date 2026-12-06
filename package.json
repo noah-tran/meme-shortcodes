@@ -1,6 +1,6 @@
 {
   "name": "meme-shortcodes",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Insert custom memes and reaction images using :shortcodes and a visual picker.",
   "main": "main.js",
   "scripts": {
@@ -19,7 +19,7 @@
     "shortcode"
   ],
   "author": "noah-tran",
-  "license": "AGPL-3.0-or-later",
+  "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",
     "url": "https://github.com/noah-tran/meme-shortcodes.git"

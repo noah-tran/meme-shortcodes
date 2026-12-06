@@ -1,7 +1,7 @@
 # AGENTS.md — AI Coding Agent Instructions
 
 ## 1. Project Overview
-Standalone, unbranded, local-first, AGPL-3.0-or-later licensed Obsidian community plugin for Slack-style `:shortcode` meme and custom emoji insertion on Desktop and Mobile (`isDesktopOnly: false`, `minAppVersion: "1.7.2"`).
+Standalone, unbranded, local-first, GPL-3.0-or-later licensed Obsidian community plugin for Slack-style `:shortcode` meme and custom emoji insertion on Desktop and Mobile (`isDesktopOnly: false`, `minAppVersion: "1.7.2"`).
 
 ## 2. Lifecycle Gate (Docs-First)
 - **Read these docs before making changes:**
@@ -14,7 +14,7 @@ Standalone, unbranded, local-first, AGPL-3.0-or-later licensed Obsidian communit
 
 ## 3. Hard Constraints
 1. **Zero bundled meme images:** Never commit `.png`, `.jpg`, `.gif`, or `.webp` meme assets to the repository.
-2. **AGPL-3.0-or-later License:** Keep the project licensed under GNU AGPL v3.0 or later (`AGPL-3.0-or-later`).
+2. **GPL-3.0-or-later License:** Keep the project licensed under GNU GPL v3.0 or later (`GPL-3.0-or-later`).
 3. **No network calls in MVP** (unless Open Decision #2 Option B is explicitly approved by the user, in which case `README.md` must disclose network usage).
 4. **No Tenor API:** Never implement Tenor (shut down 2026-06-30). Phase 2 online sources (memegen.link, Imgflip, KLIPY) are design-only for now.
 5. **Obsidian Plugin Guidelines:**
