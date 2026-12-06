@@ -17,7 +17,16 @@
     "emoji",
     "shortcode"
   ],
+  "author": "noah-tran",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/noah-tran/meme-shortcodes.git"
+  },
+  "homepage": "https://github.com/noah-tran/meme-shortcodes#readme",
+  "bugs": {
+    "url": "https://github.com/noah-tran/meme-shortcodes/issues"
+  },
   "dependencies": {
     "fflate": "^0.8.2"
   },

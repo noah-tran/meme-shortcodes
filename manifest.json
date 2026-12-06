@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "minAppVersion": "1.7.2",
   "description": "Insert custom memes and reaction images using :shortcodes and a visual picker.",
-  "author": "Community Contributors",
-  "authorUrl": "",
+  "author": "noah-tran",
+  "authorUrl": "https://github.com/noah-tran",
   "isDesktopOnly": false
 }
