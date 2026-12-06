@@ -1,0 +1,190 @@
+import { Editor, MarkdownView, Notice, Plugin } from "obsidian";
+import { formatMemeEmbed } from "./core/format";
+import { normalizeSettings } from "./settings";
+import { MemeEntry, PluginSettings } from "./types";
+import { AddMemeModal, InitialClipboardImage, mimeTypeToExt } from "./ui/add-modal";
+import { PickerModal } from "./ui/picker-modal";
+import { QuickShortcodeModal } from "./ui/quick-shortcode-modal";
+import { MemeSettingsTab } from "./ui/settings-tab";
+import { MemeEditorSuggest } from "./ui/suggest";
+import { FavoriteCommandManager } from "./vault/favorite-commands";
+import { LibraryIndex } from "./vault/library-index";
+
+export default class MemeShortcodesPlugin extends Plugin {
+	settings: PluginSettings = normalizeSettings(null);
+	private index!: LibraryIndex;
+	private favoriteCommands!: FavoriteCommandManager;
+
+	async onload(): Promise<void> {
+		const rawSettings = (await this.loadData()) as Partial<PluginSettings> | null;
+		this.settings = normalizeSettings(rawSettings);
+
+		const saveSettings = async () => {
+			await this.saveData(this.settings);
+		};
+
+		this.favoriteCommands = new FavoriteCommandManager(this, (entry, editor) => {
+			this.insertIntoEditor(entry, editor, this.getActiveFilePath());
+		});
+
+		this.index = new LibraryIndex(
+			this,
+			this.settings,
+			saveSettings,
+			this.favoriteCommands
+		);
+
+		this.registerEditorSuggest(
+			new MemeEditorSuggest(
+				this.app,
+				this.index,
+				() => this.settings,
+				(entry, sourcePath) => this.formatEntry(entry, sourcePath)
+			)
+		);
+
+		this.addRibbonIcon("smile", "Insert meme", () => {
+			this.openPicker();
+		});
+
+		this.addCommand({
+			id: "insert-meme",
+			name: "Insert meme",
+			callback: () => {
+				this.openPicker();
+			},
+		});
+
+		this.addCommand({
+			id: "insert-last-used",
+			name: "Insert last used meme",
+			editorCallback: (editor: Editor) => {
+				const last = this.index.getLastUsedEntry();
+				if (!last) {
+					new Notice("No recently used meme yet.");
+					return;
+				}
+				this.insertIntoEditor(last, editor, this.getActiveFilePath());
+			},
+		});
+
+		this.addCommand({
+			id: "insert-by-shortcode",
+			name: "Insert meme by shortcode",
+			callback: () => {
+				new QuickShortcodeModal(this.app, this.index, (entry) => {
+					this.insertIntoActiveEditor(entry);
+				}).open();
+			},
+		});
+
+		this.addCommand({
+			id: "add-from-clipboard",
+			name: "Add meme from clipboard",
+			callback: () => {
+				void this.handleAddFromClipboard();
+			},
+		});
+
+		this.addSettingTab(
+			new MemeSettingsTab(
+				this.app,
+				this,
+				this.settings,
+				this.index,
+				saveSettings
+			)
+		);
+
+		this.app.workspace.onLayoutReady(() => {
+			void this.index.initialize();
+		});
+	}
+
+	onunload(): void {
+		void this.index?.flush();
+		this.favoriteCommands?.dispose();
+	}
+
+	private openPicker(): void {
+		new PickerModal(
+			this.app,
+			this.index,
+			() => this.settings,
+			(entry) => this.insertIntoActiveEditor(entry)
+		).open();
+	}
+
+	private getActiveEditor(): Editor | null {
+		const activeEditor = this.app.workspace.activeEditor?.editor;
+		if (activeEditor) {
+			return activeEditor;
+		}
+		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+		return view?.editor ?? null;
+	}
+
+	private getActiveFilePath(): string {
+		return this.app.workspace.getActiveFile()?.path ?? "";
+	}
+
+	private formatEntry(entry: MemeEntry, sourcePath: string): string {
+		const tfile = this.index.getTFile(entry);
+		const linkTarget = tfile
+			? this.app.metadataCache.fileToLinktext(tfile, sourcePath)
+			: entry.relativePath;
+
+		return formatMemeEmbed({
+			format: this.settings.insertFormat,
+			linkTarget,
+			vaultPath: entry.path,
+			shortcode: entry.shortcode,
+			size: this.settings.defaultSize,
+		});
+	}
+
+	private insertIntoEditor(entry: MemeEntry, editor: Editor, sourcePath: string): void {
+		const formatted = this.formatEntry(entry, sourcePath);
+		editor.replaceSelection(formatted);
+		void this.index.recordUsage(entry.relativePath);
+	}
+
+	private insertIntoActiveEditor(entry: MemeEntry): void {
+		const editor = this.getActiveEditor();
+		if (!editor) {
+			new Notice("Open a Markdown note to insert a meme.");
+			return;
+		}
+		this.insertIntoEditor(entry, editor, this.getActiveFilePath());
+	}
+
+	private async handleAddFromClipboard(): Promise<void> {
+		let initialImage: InitialClipboardImage | null = null;
+		try {
+			const clipItems = await navigator.clipboard.read();
+			for (const item of clipItems) {
+				for (const type of item.types) {
+					const ext = mimeTypeToExt(type);
+					if (ext) {
+						const blob = await item.getType(type);
+						const buf = await blob.arrayBuffer();
+						initialImage = {
+							bytes: new Uint8Array(buf),
+							ext,
+							suggestedSlug: "clipboard-meme",
+						};
+						break;
+					}
+				}
+				if (initialImage) break;
+			}
+		} catch {
+			// Fallback gracefully to the Add modal paste zone on restricted WebViews.
+		}
+
+		new AddMemeModal(this.app, this.index, () => this.settings, {
+			initialTab: "paste",
+			initialImage,
+		}).open();
+	}
+}
