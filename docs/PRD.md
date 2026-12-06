@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD)
 
-> **Status:** Draft — Awaiting user approval before implementation begins.  
+> **Status:** Approved — Implementing **Meme Shortcodes** (`meme-shortcodes`), Option A (strict zero-network MVP), and `<libraryFolder>/_meta.json` metadata storage.  
 > **License:** MIT  
 > **Platform:** Obsidian Desktop & Mobile (`isDesktopOnly: false`, `minAppVersion: "1.7.2"`)
 
@@ -140,15 +140,8 @@ Online meme/GIF sources will be added in Phase 2. All online sources are **OFF b
 
 ---
 
-## 7. Open Decisions Requiring User Approval
+## 7. Confirmed Decisions
 
-Before any code is written, please confirm or decide the following:
-
-1. **Plugin Name & ID:**
-   - Select one of the 3 proposed options in Section 2 (`meme-shortcodes` [Recommended], `shortcode-stickers`, or `inline-reactions`), or provide an alternative name/ID.
-2. **MVP "Add from URL" vs. Strict Zero-Network MVP:**
-   - There is a direct tension between *"Add meme: ... or a URL that gets downloaded into the library (only runs when user triggers it)"* and *"No network calls in the MVP; README network disclosure when Phase 2 lands."*
-   - **Option A (Recommended):** Defer URL download to Phase 2 so the MVP has literally zero network code and requires zero network disclosure.
-   - **Option B:** Include user-triggered URL download in the MVP (via Obsidian's `requestUrl`) and add the required network-usage disclosure to the MVP `README.md`.
-3. **Metadata Storage Location:**
-   - Confirm storing per-item aliases, tags, and favorites in `<libraryFolder>/_meta.json` (synced with the vault folder) while storing plugin settings and recents in `.obsidian/plugins/<id>/data.json`.
+1. **Plugin Name & ID:** **Meme Shortcodes** (`id: "meme-shortcodes"`).
+2. **MVP Network Policy:** **Option A** — Strictly zero network calls in the MVP (URL download deferred to Phase 2).
+3. **Metadata Storage Location:** Per-item aliases, tags, and favorites stored in `<libraryFolder>/_meta.json` (vault-synced via Vault API); plugin settings and `recentPaths` stored in `.obsidian/plugins/meme-shortcodes/data.json`.
