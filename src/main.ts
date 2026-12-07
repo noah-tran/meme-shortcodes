@@ -1,5 +1,5 @@
 import { Editor, MarkdownView, Notice, Plugin } from "obsidian";
-import { formatMemeEmbed } from "./core/format";
+import { formatMemeEmbed, isInsideMarkdownTableLine } from "./core/format";
 import { normalizeSettings } from "./settings";
 import { MemeEntry, PluginSettings } from "./types";
 import { AddMemeModal } from "./ui/add-modal";
@@ -39,7 +39,8 @@ export default class MemeShortcodesPlugin extends Plugin {
 				this.app,
 				this.index,
 				() => this.settings,
-				(entry, sourcePath) => this.formatEntry(entry, sourcePath)
+				(entry, sourcePath, escapePipe) =>
+					this.formatEntry(entry, sourcePath, escapePipe)
 			)
 		);
 
@@ -130,7 +131,11 @@ export default class MemeShortcodesPlugin extends Plugin {
 		return this.app.workspace.getActiveFile()?.path ?? "";
 	}
 
-	private formatEntry(entry: MemeEntry, sourcePath: string): string {
+	private formatEntry(
+		entry: MemeEntry,
+		sourcePath: string,
+		escapePipe = false
+	): string {
 		const tfile = this.index.getTFile(entry);
 		const linkTarget = tfile
 			? this.app.metadataCache.fileToLinktext(tfile, sourcePath)
@@ -142,11 +147,14 @@ export default class MemeShortcodesPlugin extends Plugin {
 			vaultPath: entry.path,
 			shortcode: entry.shortcode,
 			size: this.settings.defaultSize,
+			escapePipe,
 		});
 	}
 
 	private insertIntoEditor(entry: MemeEntry, editor: Editor, sourcePath: string): void {
-		const formatted = this.formatEntry(entry, sourcePath);
+		const lineText = editor.getLine(editor.getCursor("from").line);
+		const escapePipe = isInsideMarkdownTableLine(lineText);
+		const formatted = this.formatEntry(entry, sourcePath, escapePipe);
 		editor.replaceSelection(formatted);
 		void this.index.recordUsage(entry.relativePath);
 	}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMemeEmbed } from "../src/core/format";
+import { formatMemeEmbed, isInsideMarkdownTableLine } from "../src/core/format";
 import { findExactMeme, searchMemes } from "../src/core/search";
 import { MemeEntry } from "../src/types";
 
@@ -88,5 +88,47 @@ describe("formatMemeEmbed", () => {
 				size: 32,
 			})
 		).toBe("![doge-1|32](_memes/doge%201.png)");
+	});
+
+	it("escapes pipe when inside a markdown table", () => {
+		expect(isInsideMarkdownTableLine("| col1 | :doge |")).toBe(true);
+		expect(isInsideMarkdownTableLine("  | cell")).toBe(true);
+		expect(isInsideMarkdownTableLine("normal text")).toBe(false);
+		expect(isInsideMarkdownTableLine("foo | bar")).toBe(false);
+		expect(isInsideMarkdownTableLine("")).toBe(false);
+		expect(isInsideMarkdownTableLine("|")).toBe(false);
+
+		expect(
+			formatMemeEmbed({
+				format: "wikilink",
+				linkTarget: "doge.png",
+				vaultPath: "_memes/doge.png",
+				shortcode: "doge",
+				size: 64,
+				escapePipe: true,
+			})
+		).toBe("![[doge.png\\|64]]");
+
+		expect(
+			formatMemeEmbed({
+				format: "markdown",
+				linkTarget: "doge.png",
+				vaultPath: "_memes/doge.png",
+				shortcode: "doge",
+				size: 64,
+				escapePipe: true,
+			})
+		).toBe("![doge\\|64](_memes/doge.png)");
+
+		expect(
+			formatMemeEmbed({
+				format: "wikilink",
+				linkTarget: "doge.png",
+				vaultPath: "_memes/doge.png",
+				shortcode: "doge",
+				size: 0,
+				escapePipe: true,
+			})
+		).toBe("![[doge.png]]");
 	});
 });

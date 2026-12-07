@@ -1,6 +1,6 @@
 {
   "name": "meme-shortcodes",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Insert custom memes and reaction images using :shortcodes and a visual picker.",
   "main": "main.js",
   "scripts": {

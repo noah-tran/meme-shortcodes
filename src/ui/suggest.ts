@@ -7,6 +7,7 @@ import {
 	EditorSuggestTriggerInfo,
 	TFile,
 } from "obsidian";
+import { isInsideMarkdownTableLine } from "../core/format";
 import { isExcludedMarkdownContext, parseTriggerContext } from "../core/trigger";
 import { MemeEntry, PluginSettings, SearchMatch } from "../types";
 import { LibraryIndex } from "../vault/library-index";
@@ -14,14 +15,22 @@ import { LibraryIndex } from "../vault/library-index";
 export class MemeEditorSuggest extends EditorSuggest<SearchMatch> {
 	private index: LibraryIndex;
 	private getSettings: () => PluginSettings;
-	private formatForEditor: (entry: MemeEntry, sourcePath: string) => string;
+	private formatForEditor: (
+		entry: MemeEntry,
+		sourcePath: string,
+		escapePipe: boolean
+	) => string;
 	private isAutoReplacing = false;
 
 	constructor(
 		app: App,
 		index: LibraryIndex,
 		getSettings: () => PluginSettings,
-		formatForEditor: (entry: MemeEntry, sourcePath: string) => string
+		formatForEditor: (
+			entry: MemeEntry,
+			sourcePath: string,
+			escapePipe: boolean
+		) => string
 	) {
 		super(app);
 		this.index = index;
@@ -42,15 +51,18 @@ export class MemeEditorSuggest extends EditorSuggest<SearchMatch> {
 		const lineText = editor.getLine(cursor.line);
 		const lineBefore = lineText.slice(0, cursor.ch);
 
-		// Collect lines up to cursor to check YAML frontmatter and code fences.
+		const match = parseTriggerContext(lineBefore, settings.trigger, false);
+		if (!match) {
+			return null;
+		}
+
+		// Only scan document lines for frontmatter/code fences when a trigger matched.
 		const linesToCursor: string[] = [];
 		for (let i = 0; i <= cursor.line; i++) {
 			linesToCursor.push(editor.getLine(i));
 		}
 
-		const excluded = isExcludedMarkdownContext(linesToCursor, cursor.line, cursor.ch);
-		const match = parseTriggerContext(lineBefore, settings.trigger, excluded);
-		if (!match) {
+		if (isExcludedMarkdownContext(linesToCursor, cursor.line, cursor.ch)) {
 			return null;
 		}
 
@@ -60,13 +72,17 @@ export class MemeEditorSuggest extends EditorSuggest<SearchMatch> {
 				const start: EditorPosition = { line: cursor.line, ch: match.startCh };
 				const end: EditorPosition = { line: cursor.line, ch: match.endCh };
 				const sourcePath = file?.path ?? "";
-				const replacement = this.formatForEditor(exact, sourcePath);
+				const escapePipe = isInsideMarkdownTableLine(lineText);
+				const expectedText = lineText.slice(match.startCh, match.endCh);
+				const replacement = this.formatForEditor(exact, sourcePath, escapePipe);
 
 				this.isAutoReplacing = true;
 				queueMicrotask(() => {
 					try {
-						editor.replaceRange(replacement, start, end);
-						void this.index.recordUsage(exact.relativePath);
+						if (editor.getRange(start, end) === expectedText) {
+							editor.replaceRange(replacement, start, end);
+							void this.index.recordUsage(exact.relativePath);
+						}
 					} finally {
 						this.isAutoReplacing = false;
 					}
@@ -125,7 +141,8 @@ export class MemeEditorSuggest extends EditorSuggest<SearchMatch> {
 		}
 		const { editor, start, end, file } = this.context;
 		const sourcePath = file?.path ?? "";
-		const formatted = this.formatForEditor(match.entry, sourcePath);
+		const escapePipe = isInsideMarkdownTableLine(editor.getLine(start.line));
+		const formatted = this.formatForEditor(match.entry, sourcePath, escapePipe);
 		editor.replaceRange(formatted, start, end);
 		void this.index.recordUsage(match.entry.relativePath);
 		this.close();
