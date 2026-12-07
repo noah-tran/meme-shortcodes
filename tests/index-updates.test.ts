@@ -27,6 +27,9 @@ describe("LibraryIndexState incremental updates", () => {
 		expect(state.handleCreate("_memes/sub/doge.gif")).toBe(true);
 		expect(state.getEntries()).toHaveLength(2);
 		expect(state.getByRelativePath("sub/doge.gif")?.shortcode).toBe("doge-2");
+		expect(state.getByRelativePath("sub/doge.gif")?.folder).toBe("sub");
+		expect(state.getFolders()).toEqual(["sub"]);
+		expect(state.getTags()).toEqual(["classic"]);
 
 		// Rename within library migrates metadata.
 		expect(state.handleRename("_memes/doge.png", "_memes/cheems.png")).toBe(true);

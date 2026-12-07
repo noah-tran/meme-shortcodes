@@ -9,11 +9,11 @@ An unbranded, local-first Obsidian community plugin for inserting custom memes, 
 ## Features
 
 - **Local-first & offline:** All images live inside your Obsidian vault (default `_memes/`). Zero bundled copyrighted images and zero network calls.
-- **Inline `:shortcode` popover:** Type `:` followed by 2+ characters to fuzzy-search by shortcode, alias, or tag. Favorites and recent items rank first (up to 10 results).
-- **Instant closing-colon insert:** Type `:doge:` and it immediately expands when there is an exact shortcode or alias match.
-- **Smart trigger rules:** Ignores timestamps (`10:30`), URLs (`https:`), prose labels (`Label: text`), YAML frontmatter, and code blocks. The trigger string is configurable (e.g., `;;`).
-- **Visual Picker modal:** Responsive grid with live search and **All**, **Recent**, and **Favorites** tabs, plus lazy-loaded thumbnails designed for 1,000+ items.
-- **Quick management & `.zip` pack import:** Add images via drag-and-drop, clipboard paste, file picker, or `.zip` packs (emoji.gg / slackmojis style). Rename shortcodes, edit aliases/tags, toggle favorites, and move items to trash.
+- **Inline `:shortcode` popover & size override:** Type `:` followed by 2+ characters to fuzzy-search by shortcode, alias, or tag. Add `|SIZE` (for example `:doge|32:` or `:doge|0:`) to override the width for a single insertion.
+- **Instant closing-colon insert:** Type `:doge:` (or `:doge|32:`) and it immediately expands when there is an exact shortcode or alias match.
+- **Smart trigger rules:** Ignores timestamps (`10:30`), URLs (`https:`), prose labels (`Label: text`), YAML frontmatter, and code blocks. The trigger string is configurable (e.g., `;;`), and embeds inserted inside Markdown tables automatically escape `\|`.
+- **Visual Picker modal:** Responsive grid with live search, quick size selector, subfolder/tag filter chips, and **All**, **Recent**, and **Favorites** tabs, plus lazy-loaded thumbnails designed for 1,000+ items.
+- **Quick management & `.zip` pack import:** Add images via drag-and-drop, clipboard paste, file picker, or `.zip` packs (emoji.gg / slackmojis style) with optional SHA-256 duplicate-content skipping. Rename shortcodes, edit aliases/tags, toggle favorites, and move items to trash.
 - **Dynamic favorite hotkeys:** Favorited memes automatically register `Insert favorite: <shortcode>` commands so you can bind dedicated hotkeys in **Settings → Hotkeys**.
 
 ---
@@ -65,6 +65,7 @@ No default hotkeys are shipped. You can bind your own hotkeys in **Settings → 
 | **Library folder** | `_memes` | Vault folder containing your `png`, `jpg`/`jpeg`, `gif`, and `webp` files. |
 | **Inline trigger** | `:` | Trigger characters for the inline popover (e.g. `:` or `;;`). Must not contain spaces. |
 | **Insert format** | `Wikilink` | Choose between Obsidian wikilinks (`![[file.ext\|64]]`) or standard Markdown (`![shortcode\|64](path)`). |
+| **Display memes inline with text** | `Off` | Render sized image embeds inline with surrounding text, like custom emoji. |
 | **Default size** | `64px` | Default image width in pixels (`32`, `64`, `128`, `Custom`, or `Original (no size)`). |
 | **Recent items limit** | `30` | Maximum number of recently used memes remembered (`5–100`). |
 

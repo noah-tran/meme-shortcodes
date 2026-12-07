@@ -5,15 +5,18 @@ import { AddMemeModal } from "./add-modal";
 import { ManageMemeModal } from "./manage-modal";
 
 type PickerTab = "all" | "recent" | "favorites";
+type PickerFilter = { kind: "all" } | { kind: "folder"; value: string } | { kind: "tag"; value: string };
 
 const RENDER_BATCH_SIZE = 60;
 
 export class PickerModal extends Modal {
 	private index: LibraryIndex;
 	private getSettings: () => PluginSettings;
-	private onInsert: (entry: MemeEntry) => void;
+	private onInsert: (entry: MemeEntry, sizeOverride?: number) => void;
 
 	private activeTab: PickerTab = "all";
+	private activeFilter: PickerFilter = { kind: "all" };
+	private selectedSize: number | undefined = undefined;
 	private query = "";
 	private filteredItems: MemeEntry[] = [];
 	private renderedCount = 0;
@@ -21,13 +24,14 @@ export class PickerModal extends Modal {
 
 	private gridEl: HTMLElement | null = null;
 	private tabsEl: HTMLElement | null = null;
+	private filterBarEl: HTMLElement | null = null;
 	private unsubscribeIndex: (() => void) | null = null;
 
 	constructor(
 		app: App,
 		index: LibraryIndex,
 		getSettings: () => PluginSettings,
-		onInsert: (entry: MemeEntry) => void
+		onInsert: (entry: MemeEntry, sizeOverride?: number) => void
 	) {
 		super(app);
 		this.index = index;
@@ -54,6 +58,22 @@ export class PickerModal extends Modal {
 			this.refreshGrid();
 		});
 
+		const settings = this.getSettings();
+		const sizeSelect = headerEl.createEl("select", {
+			cls: "meme-picker-size dropdown",
+			attr: { "aria-label": "Insert size" },
+		});
+		const defaultLabel =
+			settings.defaultSize === 0 ? "Default (original)" : `Default (${settings.defaultSize}px)`;
+		sizeSelect.createEl("option", { value: "default", text: defaultLabel });
+		for (const preset of settings.sizePresets) {
+			sizeSelect.createEl("option", { value: String(preset), text: `${preset}px` });
+		}
+		sizeSelect.createEl("option", { value: "0", text: "Original" });
+		sizeSelect.addEventListener("change", () => {
+			this.selectedSize = sizeSelect.value === "default" ? undefined : Number(sizeSelect.value);
+		});
+
 		const addBtn = headerEl.createEl("button", {
 			text: "Add meme",
 			cls: "mod-cta meme-picker-add-btn",
@@ -65,6 +85,7 @@ export class PickerModal extends Modal {
 		});
 
 		this.tabsEl = contentEl.createDiv({ cls: "meme-tabs" });
+		this.filterBarEl = contentEl.createDiv({ cls: "meme-filter-bar" });
 		this.gridEl = contentEl.createDiv({ cls: "meme-picker-grid" });
 
 		this.unsubscribeIndex = this.index.onChange(() => this.refreshAll());
@@ -77,7 +98,45 @@ export class PickerModal extends Modal {
 
 	private refreshAll(): void {
 		this.renderTabs();
+		this.renderFilterBar();
 		this.refreshGrid();
+	}
+
+	private renderFilterBar(): void {
+		if (!this.filterBarEl) return;
+		this.filterBarEl.empty();
+
+		const folders = this.index.getFolders();
+		const tags = this.index.getTags();
+		if (folders.length === 0 && tags.length === 0) {
+			this.filterBarEl.addClass("meme-hidden");
+			return;
+		}
+		this.filterBarEl.removeClass("meme-hidden");
+
+		const addChip = (label: string, filter: PickerFilter) => {
+			const isActive =
+				this.activeFilter.kind === filter.kind &&
+				(filter.kind === "all" ||
+					(this.activeFilter.kind !== "all" && this.activeFilter.value === filter.value));
+			const chip = this.filterBarEl!.createEl("button", {
+				text: label,
+				cls: isActive ? "meme-filter-chip is-active" : "meme-filter-chip",
+			});
+			chip.addEventListener("click", () => {
+				this.activeFilter = filter;
+				this.renderFilterBar();
+				this.refreshGrid();
+			});
+		};
+
+		addChip("All packs", { kind: "all" });
+		for (const folder of folders) {
+			addChip(`${folder}/`, { kind: "folder", value: folder });
+		}
+		for (const tag of tags) {
+			addChip(`#${tag}`, { kind: "tag", value: tag });
+		}
 	}
 
 	private renderTabs(): void {
@@ -126,13 +185,23 @@ export class PickerModal extends Modal {
 		const source = this.getSourceEntries();
 		const q = this.query.trim().toLowerCase();
 
+		let items: MemeEntry[];
 		if (q.length === 0) {
-			this.filteredItems = source;
+			items = source;
 		} else if (this.activeTab === "all") {
-			this.filteredItems = this.index.search(q, 0).map((m) => m.entry);
+			items = this.index.search(q, 0).map((m) => m.entry);
 		} else {
-			this.filteredItems = source.filter((e) => e.searchTokens.includes(q));
+			items = source.filter((e) => e.searchTokens.includes(q));
 		}
+
+		if (this.activeFilter.kind === "folder") {
+			const folder = this.activeFilter.value;
+			items = items.filter((e) => e.folder === folder);
+		} else if (this.activeFilter.kind === "tag") {
+			const tag = this.activeFilter.value;
+			items = items.filter((e) => e.tags.includes(tag));
+		}
+		this.filteredItems = items;
 
 		if (this.filteredItems.length === 0) {
 			this.renderEmptyState(this.gridEl);
@@ -235,7 +304,7 @@ export class PickerModal extends Modal {
 		});
 
 		const triggerInsert = () => {
-			this.onInsert(entry);
+			this.onInsert(entry, this.selectedSize);
 			this.close();
 		};
 

@@ -41,6 +41,7 @@ export function normalizeSettings(raw: Partial<PluginSettings> | null | undefine
 		defaultSize,
 		sizePresets,
 		insertFormat,
+		inlineDisplay: Boolean(merged.inlineDisplay),
 		recentLimit,
 		recentPaths,
 	};

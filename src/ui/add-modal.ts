@@ -1,4 +1,5 @@
 import { App, Modal, Notice, Setting } from "obsidian";
+import { sha256Hex } from "../core/hash";
 import { getSupportedExtension, slugifyFilename, slugifyShortcode } from "../core/slugify";
 import { parseZipPack } from "../core/zip-parser";
 import { PluginSettings, SupportedImageExt } from "../types";
@@ -30,6 +31,7 @@ export class AddMemeModal extends Modal {
 	private pendingExt: SupportedImageExt | null = null;
 	private desiredSlug = "";
 	private conflictStrategy: "suffix" | "skip" = "suffix";
+	private skipDuplicateContent = true;
 
 	private bodyEl: HTMLElement | null = null;
 	private pasteHandler: ((evt: ClipboardEvent) => void) | null = null;
@@ -210,6 +212,15 @@ export class AddMemeModal extends Modal {
 					});
 			});
 
+		new Setting(container)
+			.setName("Skip duplicate images")
+			.setDesc("Skip images whose content matches an image already in your library.")
+			.addToggle((toggle) => {
+				toggle.setValue(this.skipDuplicateContent).onChange((val) => {
+					this.skipDuplicateContent = val;
+				});
+			});
+
 		const zipInput = container.createEl("input", {
 			cls: "meme-hidden-input",
 			attr: { type: "file", accept: ".zip,application/zip" },
@@ -334,12 +345,32 @@ export class AddMemeModal extends Modal {
 			}
 
 			const settings = this.getSettings();
+			const existingHashes = new Set<string>();
+			if (this.skipDuplicateContent) {
+				const entries = this.index.getEntries();
+				statusEl.setText(`Checking ${entries.length} existing memes for duplicates...`);
+				for (const entry of entries) {
+					const tfile = this.index.getTFile(entry);
+					if (tfile) {
+						const raw = await this.app.vault.readBinary(tfile);
+						existingHashes.add(sha256Hex(new Uint8Array(raw)));
+					}
+				}
+			}
+
 			let imported = 0;
-			let skipped = parsed.skippedCount;
+			let duplicateSkipped = parsed.duplicateCount;
+			let otherSkipped = parsed.skippedCount;
 
 			for (let i = 0; i < parsed.images.length; i++) {
 				const img = parsed.images[i];
 				statusEl.setText(`Importing ${i + 1} of ${parsed.images.length}...`);
+
+				if (this.skipDuplicateContent && existingHashes.has(img.hash)) {
+					duplicateSkipped += 1;
+					continue;
+				}
+
 				const res = await saveImageBytesToLibrary(
 					this.app,
 					settings.libraryFolder,
@@ -349,13 +380,20 @@ export class AddMemeModal extends Modal {
 					this.conflictStrategy
 				);
 				if (res.skipped) {
-					skipped += 1;
+					otherSkipped += 1;
 				} else {
 					imported += 1;
+					if (this.skipDuplicateContent) {
+						existingHashes.add(img.hash);
+					}
 				}
 			}
 
-			new Notice(`Imported ${imported} memes (${skipped} skipped).`);
+			const parts: string[] = [];
+			if (duplicateSkipped > 0) parts.push(`${duplicateSkipped} duplicates skipped`);
+			if (otherSkipped > 0) parts.push(`${otherSkipped} other skipped`);
+			const suffix = parts.length > 0 ? ` (${parts.join(", ")})` : "";
+			new Notice(`Imported ${imported} memes${suffix}.`);
 			this.onAdded?.();
 			this.close();
 		} catch (err) {

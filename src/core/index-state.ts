@@ -211,6 +211,26 @@ export class LibraryIndexState {
 		return searchMemes(this.entries, query, limit);
 	}
 
+	getTags(): string[] {
+		const tags = new Set<string>();
+		for (const entry of this.entries) {
+			for (const tag of entry.tags) {
+				tags.add(tag);
+			}
+		}
+		return Array.from(tags).sort((a, b) => a.localeCompare(b));
+	}
+
+	getFolders(): string[] {
+		const folders = new Set<string>();
+		for (const entry of this.entries) {
+			if (entry.folder) {
+				folders.add(entry.folder);
+			}
+		}
+		return Array.from(folders).sort((a, b) => a.localeCompare(b));
+	}
+
 	findExact(query: string): MemeEntry | null {
 		return findExactMeme(this.entries, query);
 	}
@@ -298,10 +318,13 @@ export class LibraryIndexState {
 			const tags = meta?.tags ?? [];
 			const favorite = meta?.favorite ?? false;
 			const lastUsedRank = recentRankMap.get(res.item.relativePath) ?? -1;
+			const slashIdx = res.item.relativePath.lastIndexOf("/");
+			const folder = slashIdx > 0 ? res.item.relativePath.slice(0, slashIdx) : "";
 
 			const entry: MemeEntry = {
 				path: res.item.path,
 				relativePath: res.item.relativePath,
+				folder,
 				filename: res.item.filename,
 				ext: res.item.ext,
 				baseSlug: res.baseSlug,

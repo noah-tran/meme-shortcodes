@@ -124,6 +124,14 @@ export class LibraryIndex {
 		return this.state.getFavoriteEntries();
 	}
 
+	getFolders(): string[] {
+		return this.state.getFolders();
+	}
+
+	getTags(): string[] {
+		return this.state.getTags();
+	}
+
 	getLastUsedEntry(): MemeEntry | null {
 		const recents = this.state.getRecentEntries();
 		return recents.length > 0 ? recents[0] : null;

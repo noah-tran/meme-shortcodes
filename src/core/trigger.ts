@@ -91,10 +91,38 @@ export function isExcludedMarkdownContext(
 	return openRun > 0;
 }
 
+function splitQueryAndSize(
+	raw: string,
+	allowTrailingPipe: boolean
+): { query: string; sizeOverride?: number } | null {
+	if (!raw.includes("|")) {
+		return raw.length >= 2 ? { query: raw } : null;
+	}
+
+	const withSize = /^([^\s|]{2,})\|(\d{1,4})$/.exec(raw);
+	if (withSize) {
+		const size = Number(withSize[2]);
+		if (size >= 0 && size <= 2048) {
+			return { query: withSize[1], sizeOverride: size };
+		}
+		return null;
+	}
+
+	if (allowTrailingPipe) {
+		const trailingPipe = /^([^\s|]{2,})\|$/.exec(raw);
+		if (trailingPipe) {
+			return { query: trailingPipe[1] };
+		}
+	}
+
+	return null;
+}
+
 /**
  * Parse inline shortcode trigger from the current line text before the cursor.
  * - Trigger must be at start-of-line or preceded by whitespace.
  * - Query must be >= 2 non-whitespace characters and must not contain the trigger string.
+ * - Optional `|SIZE` suffix (0..2048) overrides embed width for that insertion.
  * - Ignores times (10:30), URLs (https:), prose labels (Label: text), and excluded contexts.
  */
 export function parseTriggerContext(
@@ -108,37 +136,51 @@ export function parseTriggerContext(
 
 	const escaped = escapeRegExp(trigger);
 
-	// 1. Check closing-trigger exact match (e.g., ":doge:" or ";;doge;;").
+	// 1. Check closing-trigger exact match (e.g., ":doge:", ":doge|32:", ";;doge;;").
 	const closeRegex = new RegExp(`(?:^|\\s)(${escaped})([^\\s]{2,})(${escaped})$`);
 	const closeMatch = closeRegex.exec(lineBeforeCursor);
 	if (closeMatch) {
-		const query = closeMatch[2];
-		if (!query.includes(trigger)) {
-			const fullMatchStart = closeMatch.index;
-			const leadingSpaceLen = closeMatch[0].startsWith(trigger) ? 0 : 1;
-			return {
-				kind: "exact-close",
-				startCh: fullMatchStart + leadingSpaceLen,
-				endCh: lineBeforeCursor.length,
-				query,
-			};
+		const rawToken = closeMatch[2];
+		if (!rawToken.includes(trigger)) {
+			const parsed = splitQueryAndSize(rawToken, false);
+			if (parsed) {
+				const fullMatchStart = closeMatch.index;
+				const leadingSpaceLen = closeMatch[0].startsWith(trigger) ? 0 : 1;
+				const result: TriggerMatch = {
+					kind: "exact-close",
+					startCh: fullMatchStart + leadingSpaceLen,
+					endCh: lineBeforeCursor.length,
+					query: parsed.query,
+				};
+				if (parsed.sizeOverride !== undefined) {
+					result.sizeOverride = parsed.sizeOverride;
+				}
+				return result;
+			}
 		}
 	}
 
-	// 2. Check open popover trigger (e.g., ":do" or "hello :doge").
+	// 2. Check open popover trigger (e.g., ":do", "hello :doge", ":doge|32").
 	const openRegex = new RegExp(`(?:^|\\s)(${escaped})([^\\s]{2,})$`);
 	const openMatch = openRegex.exec(lineBeforeCursor);
 	if (openMatch) {
-		const query = openMatch[2];
-		if (!query.includes(trigger)) {
-			const fullMatchStart = openMatch.index;
-			const leadingSpaceLen = openMatch[0].startsWith(trigger) ? 0 : 1;
-			return {
-				kind: "suggest",
-				startCh: fullMatchStart + leadingSpaceLen,
-				endCh: lineBeforeCursor.length,
-				query,
-			};
+		const rawToken = openMatch[2];
+		if (!rawToken.includes(trigger)) {
+			const parsed = splitQueryAndSize(rawToken, true);
+			if (parsed) {
+				const fullMatchStart = openMatch.index;
+				const leadingSpaceLen = openMatch[0].startsWith(trigger) ? 0 : 1;
+				const result: TriggerMatch = {
+					kind: "suggest",
+					startCh: fullMatchStart + leadingSpaceLen,
+					endCh: lineBeforeCursor.length,
+					query: parsed.query,
+				};
+				if (parsed.sizeOverride !== undefined) {
+					result.sizeOverride = parsed.sizeOverride;
+				}
+				return result;
+			}
 		}
 	}
 

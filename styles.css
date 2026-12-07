@@ -67,6 +67,15 @@
 	flex-shrink: 0;
 }
 
+.meme-suggest-size {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	background-color: var(--background-secondary);
+	padding: 1px 6px;
+	border-radius: var(--radius-s);
+	flex-shrink: 0;
+}
+
 /* Shared tabs & modal actions */
 .meme-tabs {
 	display: flex;
@@ -110,11 +119,42 @@
 	gap: 8px;
 	align-items: center;
 	margin-top: 4px;
+	flex-wrap: wrap;
 }
 
 .meme-picker-search {
 	flex: 1;
+	min-width: 140px;
 	min-height: 38px;
+}
+
+.meme-picker-size {
+	min-height: 38px;
+	flex-shrink: 0;
+}
+
+.meme-filter-bar {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+	margin-bottom: 10px;
+}
+
+.meme-filter-chip {
+	font-size: var(--font-ui-smaller);
+	padding: 3px 10px;
+	min-height: 28px;
+	border-radius: var(--radius-s);
+	background-color: var(--background-secondary);
+	color: var(--text-muted);
+	border: 1px solid var(--background-modifier-border);
+	cursor: pointer;
+}
+
+.meme-filter-chip.is-active {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+	border-color: var(--interactive-accent);
 }
 
 .meme-picker-add-btn {
@@ -314,6 +354,7 @@
 }
 
 .is-mobile .meme-tab,
+.is-mobile .meme-filter-chip,
 .is-mobile .meme-modal-actions button {
 	min-height: 44px;
 }
@@ -321,4 +362,18 @@
 .is-mobile .meme-card-manage {
 	width: 36px;
 	height: 36px;
+}
+
+/* Optional true inline emoji display mode */
+body.meme-shortcodes-inline .markdown-rendered .internal-embed.image-embed[width],
+body.meme-shortcodes-inline .cm-line .internal-embed.image-embed[width] {
+	display: inline-flex;
+	vertical-align: middle;
+	margin: 0 2px;
+}
+
+body.meme-shortcodes-inline .markdown-rendered .internal-embed.image-embed[width] img,
+body.meme-shortcodes-inline .cm-line .internal-embed.image-embed[width] img {
+	display: inline-block;
+	vertical-align: middle;
 }

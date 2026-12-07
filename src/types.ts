@@ -10,6 +10,7 @@ export interface PluginSettings {
 	defaultSize: number;
 	sizePresets: number[];
 	insertFormat: InsertFormat;
+	inlineDisplay: boolean;
 	recentLimit: number;
 	recentPaths: string[];
 }
@@ -20,6 +21,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 	defaultSize: 64,
 	sizePresets: [32, 64, 128],
 	insertFormat: "wikilink",
+	inlineDisplay: false,
 	recentLimit: 30,
 	recentPaths: [],
 };
@@ -44,6 +46,7 @@ export interface LibraryMetadataFile {
 export interface MemeEntry {
 	path: string;
 	relativePath: string;
+	folder: string;
 	filename: string;
 	ext: SupportedImageExt;
 	baseSlug: string;
@@ -67,6 +70,7 @@ export interface TriggerMatch {
 	startCh: number;
 	endCh: number;
 	query: string;
+	sizeOverride?: number;
 }
 
 export interface ParsedZipImage {
@@ -75,10 +79,12 @@ export interface ParsedZipImage {
 	ext: SupportedImageExt;
 	suggestedSlug: string;
 	bytes: Uint8Array;
+	hash: string;
 }
 
 export interface ZipParseResult {
 	images: ParsedZipImage[];
 	skippedCount: number;
+	duplicateCount: number;
 	rejectedPaths: string[];
 }

@@ -14,6 +14,7 @@ export default class MemeShortcodesPlugin extends Plugin {
 	settings: PluginSettings = normalizeSettings(null);
 	private index!: LibraryIndex;
 	private favoriteCommands!: FavoriteCommandManager;
+	private trackedDocs = new Set<Document>();
 
 	async onload(): Promise<void> {
 		const rawSettings = (await this.loadData()) as Partial<PluginSettings> | null;
@@ -39,8 +40,8 @@ export default class MemeShortcodesPlugin extends Plugin {
 				this.app,
 				this.index,
 				() => this.settings,
-				(entry, sourcePath, escapePipe) =>
-					this.formatEntry(entry, sourcePath, escapePipe)
+				(entry, sourcePath, escapePipe, sizeOverride) =>
+					this.formatEntry(entry, sourcePath, escapePipe, sizeOverride)
 			)
 		);
 
@@ -95,18 +96,49 @@ export default class MemeShortcodesPlugin extends Plugin {
 				this,
 				this.settings,
 				this.index,
-				saveSettings
+				saveSettings,
+				() => this.syncInlineDisplayClass()
 			)
 		);
 
+		this.registerEvent(
+			this.app.workspace.on("window-open", (_win, winObj) => {
+				this.trackedDocs.add(winObj.document);
+				winObj.document.body?.toggleClass(
+					"meme-shortcodes-inline",
+					this.settings.inlineDisplay
+				);
+			})
+		);
+
+		this.registerEvent(
+			this.app.workspace.on("window-close", (_win, winObj) => {
+				winObj.document.body?.removeClass("meme-shortcodes-inline");
+				this.trackedDocs.delete(winObj.document);
+			})
+		);
+
 		this.app.workspace.onLayoutReady(() => {
+			this.syncInlineDisplayClass();
 			void this.index.initialize();
 		});
 	}
 
 	onunload(): void {
+		for (const doc of this.trackedDocs) {
+			doc.body?.removeClass("meme-shortcodes-inline");
+		}
+		this.trackedDocs.clear();
 		void this.index?.flush();
 		this.favoriteCommands?.dispose();
+	}
+
+	private syncInlineDisplayClass(): void {
+		const mainDoc = this.app.workspace.containerEl.doc;
+		this.trackedDocs.add(mainDoc);
+		for (const doc of this.trackedDocs) {
+			doc.body?.toggleClass("meme-shortcodes-inline", this.settings.inlineDisplay);
+		}
 	}
 
 	private openPicker(): void {
@@ -114,7 +146,7 @@ export default class MemeShortcodesPlugin extends Plugin {
 			this.app,
 			this.index,
 			() => this.settings,
-			(entry) => this.insertIntoActiveEditor(entry)
+			(entry, sizeOverride) => this.insertIntoActiveEditor(entry, sizeOverride)
 		).open();
 	}
 
@@ -134,7 +166,8 @@ export default class MemeShortcodesPlugin extends Plugin {
 	private formatEntry(
 		entry: MemeEntry,
 		sourcePath: string,
-		escapePipe = false
+		escapePipe = false,
+		sizeOverride?: number
 	): string {
 		const tfile = this.index.getTFile(entry);
 		const linkTarget = tfile
@@ -146,26 +179,31 @@ export default class MemeShortcodesPlugin extends Plugin {
 			linkTarget,
 			vaultPath: entry.path,
 			shortcode: entry.shortcode,
-			size: this.settings.defaultSize,
+			size: sizeOverride ?? this.settings.defaultSize,
 			escapePipe,
 		});
 	}
 
-	private insertIntoEditor(entry: MemeEntry, editor: Editor, sourcePath: string): void {
+	private insertIntoEditor(
+		entry: MemeEntry,
+		editor: Editor,
+		sourcePath: string,
+		sizeOverride?: number
+	): void {
 		const lineText = editor.getLine(editor.getCursor("from").line);
 		const escapePipe = isInsideMarkdownTableLine(lineText);
-		const formatted = this.formatEntry(entry, sourcePath, escapePipe);
+		const formatted = this.formatEntry(entry, sourcePath, escapePipe, sizeOverride);
 		editor.replaceSelection(formatted);
 		void this.index.recordUsage(entry.relativePath);
 	}
 
-	private insertIntoActiveEditor(entry: MemeEntry): void {
+	private insertIntoActiveEditor(entry: MemeEntry, sizeOverride?: number): void {
 		const editor = this.getActiveEditor();
 		if (!editor) {
 			new Notice("Open a Markdown note to insert a meme.");
 			return;
 		}
-		this.insertIntoEditor(entry, editor, this.getActiveFilePath());
+		this.insertIntoEditor(entry, editor, this.getActiveFilePath(), sizeOverride);
 	}
 
 }

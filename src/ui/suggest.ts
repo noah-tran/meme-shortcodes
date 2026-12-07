@@ -18,9 +18,11 @@ export class MemeEditorSuggest extends EditorSuggest<SearchMatch> {
 	private formatForEditor: (
 		entry: MemeEntry,
 		sourcePath: string,
-		escapePipe: boolean
+		escapePipe: boolean,
+		sizeOverride?: number
 	) => string;
 	private isAutoReplacing = false;
+	private activeSizeOverride: number | undefined;
 
 	constructor(
 		app: App,
@@ -29,7 +31,8 @@ export class MemeEditorSuggest extends EditorSuggest<SearchMatch> {
 		formatForEditor: (
 			entry: MemeEntry,
 			sourcePath: string,
-			escapePipe: boolean
+			escapePipe: boolean,
+			sizeOverride?: number
 		) => string
 	) {
 		super(app);
@@ -53,6 +56,7 @@ export class MemeEditorSuggest extends EditorSuggest<SearchMatch> {
 
 		const match = parseTriggerContext(lineBefore, settings.trigger, false);
 		if (!match) {
+			this.activeSizeOverride = undefined;
 			return null;
 		}
 
@@ -63,10 +67,12 @@ export class MemeEditorSuggest extends EditorSuggest<SearchMatch> {
 		}
 
 		if (isExcludedMarkdownContext(linesToCursor, cursor.line, cursor.ch)) {
+			this.activeSizeOverride = undefined;
 			return null;
 		}
 
 		if (match.kind === "exact-close") {
+			this.activeSizeOverride = undefined;
 			const exact = this.index.findExact(match.query);
 			if (exact) {
 				const start: EditorPosition = { line: cursor.line, ch: match.startCh };
@@ -74,7 +80,12 @@ export class MemeEditorSuggest extends EditorSuggest<SearchMatch> {
 				const sourcePath = file?.path ?? "";
 				const escapePipe = isInsideMarkdownTableLine(lineText);
 				const expectedText = lineText.slice(match.startCh, match.endCh);
-				const replacement = this.formatForEditor(exact, sourcePath, escapePipe);
+				const replacement = this.formatForEditor(
+					exact,
+					sourcePath,
+					escapePipe,
+					match.sizeOverride
+				);
 
 				this.isAutoReplacing = true;
 				queueMicrotask(() => {
@@ -91,6 +102,7 @@ export class MemeEditorSuggest extends EditorSuggest<SearchMatch> {
 			return null;
 		}
 
+		this.activeSizeOverride = match.sizeOverride;
 		return {
 			start: { line: cursor.line, ch: match.startCh },
 			end: { line: cursor.line, ch: match.endCh },
@@ -128,6 +140,13 @@ export class MemeEditorSuggest extends EditorSuggest<SearchMatch> {
 			aliasEl.setText(`alias: ${match.matchedAlias}`);
 		}
 
+		if (this.activeSizeOverride !== undefined) {
+			const sizeEl = el.createSpan({ cls: "meme-suggest-size" });
+			sizeEl.setText(
+				this.activeSizeOverride === 0 ? "original" : `${this.activeSizeOverride}px`
+			);
+		}
+
 		if (match.entry.favorite) {
 			const favEl = el.createSpan({ cls: "meme-suggest-fav" });
 			favEl.setText("★");
@@ -142,7 +161,13 @@ export class MemeEditorSuggest extends EditorSuggest<SearchMatch> {
 		const { editor, start, end, file } = this.context;
 		const sourcePath = file?.path ?? "";
 		const escapePipe = isInsideMarkdownTableLine(editor.getLine(start.line));
-		const formatted = this.formatForEditor(match.entry, sourcePath, escapePipe);
+		const formatted = this.formatForEditor(
+			match.entry,
+			sourcePath,
+			escapePipe,
+			this.activeSizeOverride
+		);
+		this.activeSizeOverride = undefined;
 		editor.replaceRange(formatted, start, end);
 		void this.index.recordUsage(match.entry.relativePath);
 		this.close();

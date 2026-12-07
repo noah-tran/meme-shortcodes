@@ -1,5 +1,6 @@
 import { unzip } from "fflate";
 import { ParsedZipImage, ZipParseResult } from "../types";
+import { sha256Hex } from "./hash";
 import { getBasename, getSupportedExtension, normalizeVaultPath, slugifyFilename } from "./slugify";
 
 export interface ZipParserLimits {
@@ -61,7 +62,9 @@ export function parseZipPack(
 
 			const images: ParsedZipImage[] = [];
 			const rejectedPaths: string[] = [];
+			const seenHashes = new Set<string>();
 			let skippedCount = 0;
+			let duplicateCount = 0;
 			let totalBytes = 0;
 
 			for (const rawName of names) {
@@ -112,16 +115,24 @@ export function parseZipPack(
 					return;
 				}
 
+				const hash = sha256Hex(data);
+				if (seenHashes.has(hash)) {
+					duplicateCount += 1;
+					continue;
+				}
+				seenHashes.add(hash);
+
 				images.push({
 					originalPath: normalized,
 					filename,
 					ext,
 					suggestedSlug: slugifyFilename(filename),
 					bytes: data,
+					hash,
 				});
 			}
 
-			resolve({ images, skippedCount, rejectedPaths });
+			resolve({ images, skippedCount, duplicateCount, rejectedPaths });
 		});
 	});
 }

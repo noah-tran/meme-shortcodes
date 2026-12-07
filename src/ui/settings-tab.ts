@@ -16,6 +16,7 @@ export class MemeSettingsTab extends PluginSettingTab {
 	private settings: PluginSettings;
 	private index: LibraryIndex;
 	private saveSettings: () => Promise<void>;
+	private onInlineDisplayChanged?: () => void;
 	private customSizeMode: boolean;
 
 	constructor(
@@ -23,12 +24,14 @@ export class MemeSettingsTab extends PluginSettingTab {
 		plugin: Plugin,
 		settings: PluginSettings,
 		index: LibraryIndex,
-		saveSettings: () => Promise<void>
+		saveSettings: () => Promise<void>,
+		onInlineDisplayChanged?: () => void
 	) {
 		super(app, plugin);
 		this.settings = settings;
 		this.index = index;
 		this.saveSettings = saveSettings;
+		this.onInlineDisplayChanged = onInlineDisplayChanged;
 		this.customSizeMode =
 			!this.settings.sizePresets.includes(this.settings.defaultSize) &&
 			this.settings.defaultSize !== 0;
@@ -80,6 +83,15 @@ export class MemeSettingsTab extends PluginSettingTab {
 						wikilink: "Wikilink (![[file.ext|size]])",
 						markdown: "Standard markdown (![shortcode](path))",
 					},
+				},
+			},
+			{
+				name: "Display memes inline with text",
+				desc: "Render sized image embeds inline with surrounding text, like custom emoji.",
+				control: {
+					type: "toggle",
+					key: "inlineDisplay",
+					defaultValue: DEFAULT_SETTINGS.inlineDisplay,
 				},
 			},
 			{
@@ -169,6 +181,8 @@ export class MemeSettingsTab extends PluginSettingTab {
 				return this.settings.trigger;
 			case "insertFormat":
 				return this.settings.insertFormat;
+			case "inlineDisplay":
+				return this.settings.inlineDisplay;
 			case "defaultSizePreset":
 				return this.customSizeMode ? "custom" : String(this.settings.defaultSize);
 			case "customSize":
@@ -204,6 +218,12 @@ export class MemeSettingsTab extends PluginSettingTab {
 			case "insertFormat": {
 				this.settings.insertFormat = value === "markdown" ? "markdown" : "wikilink";
 				await this.saveSettings();
+				break;
+			}
+			case "inlineDisplay": {
+				this.settings.inlineDisplay = Boolean(value);
+				await this.saveSettings();
+				this.onInlineDisplayChanged?.();
 				break;
 			}
 			case "defaultSizePreset": {
@@ -294,6 +314,18 @@ export class MemeSettingsTab extends PluginSettingTab {
 						this.settings.insertFormat = val === "markdown" ? "markdown" : "wikilink";
 						void this.saveSettings();
 					});
+			});
+
+		new Setting(containerEl)
+			.setName("Display memes inline with text")
+			.setDesc("Render sized image embeds inline with surrounding text, like custom emoji.")
+			.addToggle((toggle) => {
+				toggle.setValue(this.settings.inlineDisplay).onChange((val) => {
+					this.settings.inlineDisplay = val;
+					void this.saveSettings().then(() => {
+						this.onInlineDisplayChanged?.();
+					});
+				});
 			});
 
 		const presets = this.settings.sizePresets;

@@ -7,6 +7,7 @@ function makeEntry(overrides: Partial<MemeEntry> & { shortcode: string }): MemeE
 	return {
 		path: `_memes/${overrides.shortcode}.png`,
 		relativePath: `${overrides.shortcode}.png`,
+		folder: "",
 		filename: `${overrides.shortcode}.png`,
 		ext: "png",
 		baseSlug: overrides.shortcode,
