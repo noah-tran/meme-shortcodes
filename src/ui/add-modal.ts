@@ -386,6 +386,16 @@ export class AddMemeModal extends Modal {
 					if (this.skipDuplicateContent) {
 						existingHashes.add(img.hash);
 					}
+					if (res.file && parsed.importedMeta) {
+						const importedRecord =
+							parsed.importedMeta[img.originalPath] ??
+							parsed.importedMeta[img.filename];
+						const relPath = this.index.getState().toRelativePath(res.file.path);
+						if (importedRecord && relPath) {
+							this.index.getState().handleCreate(res.file.path);
+							this.index.updateEntryMeta(relPath, importedRecord);
+						}
+					}
 				}
 			}
 

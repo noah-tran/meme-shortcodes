@@ -35,6 +35,15 @@ export function normalizeSettings(raw: Partial<PluginSettings> | null | undefine
 		? merged.sizePresets.filter((n): n is number => typeof n === "number" && Number.isFinite(n) && n > 0)
 		: [...DEFAULT_SETTINGS.sizePresets];
 
+	const usageCounts: Record<string, number> = {};
+	if (merged.usageCounts && typeof merged.usageCounts === "object") {
+		for (const [k, v] of Object.entries(merged.usageCounts)) {
+			if (typeof k === "string" && k.length > 0 && typeof v === "number" && Number.isFinite(v) && v > 0) {
+				usageCounts[k] = Math.round(v);
+			}
+		}
+	}
+
 	return {
 		libraryFolder,
 		trigger,
@@ -44,5 +53,6 @@ export function normalizeSettings(raw: Partial<PluginSettings> | null | undefine
 		inlineDisplay: Boolean(merged.inlineDisplay),
 		recentLimit,
 		recentPaths,
+		usageCounts,
 	};
 }

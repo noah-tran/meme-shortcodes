@@ -23,6 +23,7 @@ export class LibraryIndexState {
 	private libraryFolder: string;
 	private metadata: LibraryMetadataFile;
 	private recentPaths: string[];
+	private usageCounts: Record<string, number>;
 	private trackedFiles = new Map<string, { relativePath: string; filename: string; ext: SupportedImageExt }>();
 	private entries: MemeEntry[] = [];
 	private entriesByPath = new Map<string, MemeEntry>();
@@ -31,11 +32,13 @@ export class LibraryIndexState {
 	constructor(
 		libraryFolder: string,
 		metadata: LibraryMetadataFile = { version: 1, items: {} },
-		recentPaths: string[] = []
+		recentPaths: string[] = [],
+		usageCounts: Record<string, number> = {}
 	) {
 		this.libraryFolder = normalizeVaultPath(libraryFolder) || "_memes";
 		this.metadata = metadata;
 		this.recentPaths = [...recentPaths];
+		this.usageCounts = { ...usageCounts };
 	}
 
 	getLibraryFolder(): string {
@@ -60,6 +63,15 @@ export class LibraryIndexState {
 		this.recomputeEntries();
 	}
 
+	getUsageCounts(): Record<string, number> {
+		return this.usageCounts;
+	}
+
+	setUsageCounts(usageCounts: Record<string, number>): void {
+		this.usageCounts = { ...usageCounts };
+		this.recomputeEntries();
+	}
+
 	isInsideLibrary(vaultPath: string): boolean {
 		const norm = normalizeVaultPath(vaultPath);
 		const prefix = `${this.libraryFolder}/`;
@@ -79,13 +91,17 @@ export class LibraryIndexState {
 	rebuild(
 		vaultPaths: readonly string[],
 		metadata?: LibraryMetadataFile,
-		recentPaths?: readonly string[]
+		recentPaths?: readonly string[],
+		usageCounts?: Record<string, number>
 	): void {
 		if (metadata) {
 			this.metadata = metadata;
 		}
 		if (recentPaths) {
 			this.recentPaths = [...recentPaths];
+		}
+		if (usageCounts) {
+			this.usageCounts = { ...usageCounts };
 		}
 
 		this.trackedFiles.clear();
@@ -113,6 +129,7 @@ export class LibraryIndexState {
 		}
 		this.trackedFiles.delete(norm);
 		delete this.metadata.items[existing.relativePath];
+		delete this.usageCounts[existing.relativePath];
 		this.recomputeEntries();
 		return true;
 	}
@@ -145,9 +162,15 @@ export class LibraryIndexState {
 				if (recentIdx !== -1) {
 					this.recentPaths[recentIdx] = newRel;
 				}
+				const prevCount = this.usageCounts[oldTracked.relativePath];
+				if (prevCount !== undefined) {
+					delete this.usageCounts[oldTracked.relativePath];
+					this.usageCounts[newRel] = prevCount;
+				}
 			} else {
 				// Moved out of libraryFolder or renamed to unsupported ext.
 				delete this.metadata.items[oldTracked.relativePath];
+				delete this.usageCounts[oldTracked.relativePath];
 			}
 		}
 
@@ -205,6 +228,22 @@ export class LibraryIndexState {
 
 	getFavoriteEntries(): MemeEntry[] {
 		return this.entries.filter((e) => e.favorite);
+	}
+
+	getMostUsedEntries(): MemeEntry[] {
+		return this.entries
+			.filter((e) => e.usageCount > 0)
+			.sort((a, b) => {
+				if (b.usageCount !== a.usageCount) {
+					return b.usageCount - a.usageCount;
+				}
+				if (a.lastUsedRank !== b.lastUsedRank) {
+					if (a.lastUsedRank === -1) return 1;
+					if (b.lastUsedRank === -1) return -1;
+					return a.lastUsedRank - b.lastUsedRank;
+				}
+				return a.shortcode.localeCompare(b.shortcode);
+			});
 	}
 
 	search(query: string, limit = 10): SearchMatch[] {
@@ -318,6 +357,7 @@ export class LibraryIndexState {
 			const tags = meta?.tags ?? [];
 			const favorite = meta?.favorite ?? false;
 			const lastUsedRank = recentRankMap.get(res.item.relativePath) ?? -1;
+			const usageCount = this.usageCounts[res.item.relativePath] ?? 0;
 			const slashIdx = res.item.relativePath.lastIndexOf("/");
 			const folder = slashIdx > 0 ? res.item.relativePath.slice(0, slashIdx) : "";
 
@@ -334,6 +374,7 @@ export class LibraryIndexState {
 				tags,
 				favorite,
 				lastUsedRank,
+				usageCount,
 				searchTokens: [res.shortcode, ...aliases, ...tags].join(" ").toLowerCase(),
 			};
 

@@ -1,10 +1,11 @@
-import { App, Modal, Platform } from "obsidian";
+import { App, Modal, Notice, Platform } from "obsidian";
+import { pickRandomMeme } from "../core/random";
 import { MemeEntry, PluginSettings } from "../types";
 import { LibraryIndex } from "../vault/library-index";
 import { AddMemeModal } from "./add-modal";
 import { ManageMemeModal } from "./manage-modal";
 
-type PickerTab = "all" | "recent" | "favorites";
+type PickerTab = "all" | "recent" | "most-used" | "favorites";
 type PickerFilter = { kind: "all" } | { kind: "folder"; value: string } | { kind: "tag"; value: string };
 
 const RENDER_BATCH_SIZE = 60;
@@ -72,6 +73,21 @@ export class PickerModal extends Modal {
 		sizeSelect.createEl("option", { value: "0", text: "Original" });
 		sizeSelect.addEventListener("change", () => {
 			this.selectedSize = sizeSelect.value === "default" ? undefined : Number(sizeSelect.value);
+		});
+
+		const randomBtn = headerEl.createEl("button", {
+			text: "Random",
+			cls: "meme-picker-random-btn",
+			attr: { "aria-label": "Insert random meme" },
+		});
+		randomBtn.addEventListener("click", () => {
+			const chosen = pickRandomMeme(this.filteredItems);
+			if (!chosen) {
+				new Notice("No matching memes to pick from.");
+				return;
+			}
+			this.onInsert(chosen, this.selectedSize);
+			this.close();
 		});
 
 		const addBtn = headerEl.createEl("button", {
@@ -145,11 +161,13 @@ export class PickerModal extends Modal {
 
 		const allCount = this.index.getEntries().length;
 		const recentCount = this.index.getRecentEntries().length;
+		const mostUsedCount = this.index.getMostUsedEntries().length;
 		const favCount = this.index.getFavoriteEntries().length;
 
 		const tabs: Array<{ id: PickerTab; label: string }> = [
 			{ id: "all", label: `All (${allCount})` },
 			{ id: "recent", label: `Recent (${recentCount})` },
+			{ id: "most-used", label: `Most used (${mostUsedCount})` },
 			{ id: "favorites", label: `Favorites (${favCount})` },
 		];
 
@@ -169,6 +187,9 @@ export class PickerModal extends Modal {
 	private getSourceEntries(): MemeEntry[] {
 		if (this.activeTab === "recent") {
 			return this.index.getRecentEntries();
+		}
+		if (this.activeTab === "most-used") {
+			return this.index.getMostUsedEntries();
 		}
 		if (this.activeTab === "favorites") {
 			return this.index.getFavoriteEntries();
@@ -300,7 +321,13 @@ export class PickerModal extends Modal {
 		});
 		manageBtn.addEventListener("click", (evt) => {
 			evt.stopPropagation();
-			new ManageMemeModal(this.app, this.index, entry, () => this.refreshAll()).open();
+			new ManageMemeModal(
+				this.app,
+				this.index,
+				entry,
+				() => this.refreshAll(),
+				this.getSettings
+			).open();
 		});
 
 		const triggerInsert = () => {

@@ -16,6 +16,7 @@ function makeEntry(overrides: Partial<MemeEntry> & { shortcode: string }): MemeE
 		tags: [],
 		favorite: false,
 		lastUsedRank: -1,
+		usageCount: 0,
 		searchTokens: overrides.shortcode,
 		...overrides,
 	};

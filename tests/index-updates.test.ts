@@ -50,6 +50,28 @@ describe("LibraryIndexState incremental updates", () => {
 		expect(state.getEntries()).toHaveLength(0);
 	});
 
+	it("tracks usage counts, sorts most used, and migrates counts on rename/delete", () => {
+		const state = new LibraryIndexState("_memes", undefined, ["a.png", "b.png"], {
+			"a.png": 2,
+			"b.png": 5,
+		});
+		state.rebuild(["_memes/a.png", "_memes/b.png", "_memes/c.png"]);
+
+		expect(state.getMostUsedEntries().map((e) => [e.shortcode, e.usageCount])).toEqual([
+			["b", 5],
+			["a", 2],
+		]);
+
+		expect(state.handleRename("_memes/b.png", "_memes/b-renamed.png")).toBe(true);
+		expect(state.getMostUsedEntries().map((e) => [e.shortcode, e.usageCount])).toEqual([
+			["b-renamed", 5],
+			["a", 2],
+		]);
+
+		expect(state.handleDelete("_memes/a.png")).toBe(true);
+		expect(state.getMostUsedEntries().map((e) => e.shortcode)).toEqual(["b-renamed"]);
+	});
+
 	it("diffs dynamic favorite commands accurately", () => {
 		const state = new LibraryIndexState("_memes", {
 			version: 1,

@@ -12,8 +12,8 @@ An unbranded, local-first Obsidian community plugin for inserting custom memes, 
 - **Inline `:shortcode` popover & size override:** Type `:` followed by 2+ characters to fuzzy-search by shortcode, alias, or tag. Add `|SIZE` (for example `:doge|32:` or `:doge|0:`) to override the width for a single insertion.
 - **Instant closing-colon insert:** Type `:doge:` (or `:doge|32:`) and it immediately expands when there is an exact shortcode or alias match.
 - **Smart trigger rules:** Ignores timestamps (`10:30`), URLs (`https:`), prose labels (`Label: text`), YAML frontmatter, and code blocks. The trigger string is configurable (e.g., `;;`), and embeds inserted inside Markdown tables automatically escape `\|`.
-- **Visual Picker modal:** Responsive grid with live search, quick size selector, subfolder/tag filter chips, and **All**, **Recent**, and **Favorites** tabs, plus lazy-loaded thumbnails designed for 1,000+ items.
-- **Quick management & `.zip` pack import:** Add images via drag-and-drop, clipboard paste, file picker, or `.zip` packs (emoji.gg / slackmojis style) with optional SHA-256 duplicate-content skipping. Rename shortcodes, edit aliases/tags, toggle favorites, and move items to trash.
+- **Visual Picker modal:** Responsive grid with live search, quick size selector, **Random** button, subfolder/tag filter chips, and **All**, **Recent**, **Most used**, and **Favorites** tabs, plus lazy-loaded thumbnails designed for 1,000+ items.
+- **Offline creator & `.zip` pack import/export:** Add images via drag-and-drop, clipboard paste, file picker, or `.zip` packs (with SHA-256 duplicate-content skipping). Create captioned memes offline with HTML5 Canvas, export filtered `.zip` packs with `_meta.json`, rename shortcodes, edit aliases/tags, toggle favorites, and move items to trash.
 - **Dynamic favorite hotkeys:** Favorited memes automatically register `Insert favorite: <shortcode>` commands so you can bind dedicated hotkeys in **Settings → Hotkeys**.
 
 ---
@@ -54,6 +54,9 @@ No default hotkeys are shipped. You can bind your own hotkeys in **Settings → 
 | **Insert last used meme** | Immediately inserts your most recently used meme with no modal. |
 | **Insert meme by shortcode** | Opens a keyboard-only fuzzy search modal (type to filter, press `Enter` to insert). |
 | **Add meme from clipboard** | Opens the Add meme paste dialog — press `Ctrl+V` / `Cmd+V` (or paste on mobile) to save an image and choose a shortcode. |
+| **Insert random meme** | Inserts a random meme from your library at the cursor. |
+| **Create captioned meme** | Opens the offline Canvas caption creator to add top/bottom text to any library meme and save as a new PNG. |
+| **Export meme pack** | Exports all memes, favorites, a folder, or a tag into a portable `.zip` archive (optionally including `_meta.json`). |
 | **Insert favorite: `<shortcode>`** | Dynamically registered for every meme marked as a favorite, allowing per-meme custom hotkeys. |
 
 ---

@@ -1,25 +1,30 @@
 import { App, Modal, Notice, Setting } from "obsidian";
 import { normalizeAlias, normalizeTag, slugifyShortcode } from "../core/slugify";
-import { MemeEntry } from "../types";
+import { normalizeSettings } from "../settings";
+import { MemeEntry, PluginSettings } from "../types";
 import { renameMemeInVault, trashMemeInVault } from "../vault/file-ops";
 import { LibraryIndex } from "../vault/library-index";
+import { CaptionMemeModal } from "./caption-modal";
 import { ConfirmDeleteModal } from "./confirm-modal";
 
 export class ManageMemeModal extends Modal {
 	private index: LibraryIndex;
 	private entry: MemeEntry;
 	private onUpdated?: () => void;
+	private getSettings?: () => PluginSettings;
 
 	constructor(
 		app: App,
 		index: LibraryIndex,
 		entry: MemeEntry,
-		onUpdated?: () => void
+		onUpdated?: () => void,
+		getSettings?: () => PluginSettings
 	) {
 		super(app);
 		this.index = index;
 		this.entry = entry;
 		this.onUpdated = onUpdated;
+		this.getSettings = getSettings;
 	}
 
 	onOpen(): void {
@@ -90,6 +95,19 @@ export class ManageMemeModal extends Modal {
 			});
 
 		const actions = contentEl.createDiv({ cls: "meme-modal-actions meme-manage-actions" });
+
+		const captionBtn = actions.createEl("button", { text: "Create captioned copy" });
+		captionBtn.addEventListener("click", () => {
+			const fallbackSettings = () =>
+				normalizeSettings({ libraryFolder: this.index.getState().getLibraryFolder() });
+			const settingsGetter = this.getSettings ?? fallbackSettings;
+			const targetEntry = this.entry;
+			this.close();
+			new CaptionMemeModal(this.app, this.index, settingsGetter, {
+				initialEntry: targetEntry,
+				onCreated: this.onUpdated,
+			}).open();
+		});
 
 		const deleteBtn = actions.createEl("button", {
 			text: "Delete meme",

@@ -11,6 +11,7 @@ import { normalizeVaultPath } from "../core/slugify";
 import { DEFAULT_SETTINGS, PluginSettings } from "../types";
 import { LibraryIndex } from "../vault/library-index";
 import { AddMemeModal } from "./add-modal";
+import { ExportPackModal } from "./export-modal";
 
 export class MemeSettingsTab extends PluginSettingTab {
 	private settings: PluginSettings;
@@ -145,6 +146,17 @@ export class MemeSettingsTab extends PluginSettingTab {
 									.onClick(() => {
 										new AddMemeModal(this.app, this.index, () => this.settings).open();
 									});
+							});
+						},
+					},
+					{
+						name: "Export meme pack",
+						desc: "Export your library, favorites, folder, or tag to a portable .zip archive.",
+						render: (setting: Setting) => {
+							setting.addButton((btn) => {
+								btn.setButtonText("Open export modal").onClick(() => {
+									new ExportPackModal(this.app, this.index).open();
+								});
 							});
 						},
 					},
@@ -404,6 +416,15 @@ export class MemeSettingsTab extends PluginSettingTab {
 			.addButton((btn) => {
 				btn.setButtonText("Open add modal").setCta().onClick(() => {
 					new AddMemeModal(this.app, this.index, () => this.settings).open();
+				});
+			});
+
+		new Setting(containerEl)
+			.setName("Export meme pack")
+			.setDesc("Export your library, favorites, folder, or tag to a portable .zip archive.")
+			.addButton((btn) => {
+				btn.setButtonText("Open export modal").onClick(() => {
+					new ExportPackModal(this.app, this.index).open();
 				});
 			});
 

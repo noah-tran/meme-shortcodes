@@ -1,8 +1,11 @@
 import { Editor, MarkdownView, Notice, Plugin } from "obsidian";
 import { formatMemeEmbed, isInsideMarkdownTableLine } from "./core/format";
+import { pickRandomMeme } from "./core/random";
 import { normalizeSettings } from "./settings";
 import { MemeEntry, PluginSettings } from "./types";
 import { AddMemeModal } from "./ui/add-modal";
+import { CaptionMemeModal } from "./ui/caption-modal";
+import { ExportPackModal } from "./ui/export-modal";
 import { PickerModal } from "./ui/picker-modal";
 import { QuickShortcodeModal } from "./ui/quick-shortcode-modal";
 import { MemeSettingsTab } from "./ui/settings-tab";
@@ -87,6 +90,35 @@ export default class MemeShortcodesPlugin extends Plugin {
 				new AddMemeModal(this.app, this.index, () => this.settings, {
 					initialTab: "paste",
 				}).open();
+			},
+		});
+
+		this.addCommand({
+			id: "insert-random",
+			name: "Insert random meme",
+			editorCallback: (editor: Editor) => {
+				const chosen = pickRandomMeme(this.index.getEntries());
+				if (!chosen) {
+					new Notice("No memes in your library yet.");
+					return;
+				}
+				this.insertIntoEditor(chosen, editor, this.getActiveFilePath());
+			},
+		});
+
+		this.addCommand({
+			id: "create-captioned-meme",
+			name: "Create captioned meme",
+			callback: () => {
+				new CaptionMemeModal(this.app, this.index, () => this.settings).open();
+			},
+		});
+
+		this.addCommand({
+			id: "export-pack",
+			name: "Export meme pack",
+			callback: () => {
+				new ExportPackModal(this.app, this.index).open();
 			},
 		});
 

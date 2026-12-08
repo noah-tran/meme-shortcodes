@@ -128,9 +128,29 @@
 	min-height: 38px;
 }
 
-.meme-picker-size {
+.meme-picker-size,
+.meme-picker-random-btn,
+.meme-picker-add-btn {
 	min-height: 38px;
 	flex-shrink: 0;
+}
+
+.meme-caption-preview {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	padding: 10px;
+	margin: 10px 0;
+	border-radius: var(--radius-m);
+	background-color: var(--background-secondary);
+	border: 1px solid var(--background-modifier-border);
+}
+
+.meme-caption-canvas {
+	max-width: 100%;
+	max-height: 260px;
+	height: auto;
+	border-radius: var(--radius-s);
 }
 
 .meme-filter-bar {

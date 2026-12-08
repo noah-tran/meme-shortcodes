@@ -1,5 +1,5 @@
 import { unzip } from "fflate";
-import { ParsedZipImage, ZipParseResult } from "../types";
+import { LibraryMetadataFile, MemeMetaRecord, ParsedZipImage, ZipParseResult } from "../types";
 import { sha256Hex } from "./hash";
 import { getBasename, getSupportedExtension, normalizeVaultPath, slugifyFilename } from "./slugify";
 
@@ -36,6 +36,33 @@ function isIgnoredMetadataEntry(normalizedPath: string, filename: string): boole
 	return false;
 }
 
+function parseImportedMeta(bytes: Uint8Array): Record<string, MemeMetaRecord> | undefined {
+	try {
+		const raw = new TextDecoder().decode(bytes);
+		const parsed = JSON.parse(raw) as Partial<LibraryMetadataFile>;
+		if (!parsed || typeof parsed !== "object" || !parsed.items || typeof parsed.items !== "object") {
+			return undefined;
+		}
+		const out: Record<string, MemeMetaRecord> = {};
+		for (const [key, val] of Object.entries(parsed.items)) {
+			if (!val || typeof val !== "object") continue;
+			out[normalizeVaultPath(key)] = {
+				aliases: Array.isArray(val.aliases)
+					? val.aliases.filter((a): a is string => typeof a === "string")
+					: [],
+				tags: Array.isArray(val.tags)
+					? val.tags.filter((t): t is string => typeof t === "string")
+					: [],
+				favorite: Boolean(val.favorite),
+				source: val.source,
+			};
+		}
+		return Object.keys(out).length > 0 ? out : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 /**
  * Parse a .zip archive buffer (emoji.gg / slackmojis style packs) into validated image entries.
  */
@@ -63,6 +90,7 @@ export function parseZipPack(
 			const images: ParsedZipImage[] = [];
 			const rejectedPaths: string[] = [];
 			const seenHashes = new Set<string>();
+			let importedMeta: Record<string, MemeMetaRecord> | undefined;
 			let skippedCount = 0;
 			let duplicateCount = 0;
 			let totalBytes = 0;
@@ -81,6 +109,11 @@ export function parseZipPack(
 
 				const normalized = normalizeVaultPath(rawName);
 				const filename = getBasename(normalized);
+
+				if (normalized === "_meta.json" && entries[rawName].byteLength <= 5 * 1024 * 1024) {
+					importedMeta = parseImportedMeta(entries[rawName]);
+					continue;
+				}
 
 				if (!filename || isIgnoredMetadataEntry(normalized, filename)) {
 					skippedCount += 1;
@@ -132,7 +165,7 @@ export function parseZipPack(
 				});
 			}
 
-			resolve({ images, skippedCount, duplicateCount, rejectedPaths });
+			resolve({ images, skippedCount, duplicateCount, rejectedPaths, importedMeta });
 		});
 	});
 }

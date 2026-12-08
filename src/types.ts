@@ -13,6 +13,7 @@ export interface PluginSettings {
 	inlineDisplay: boolean;
 	recentLimit: number;
 	recentPaths: string[];
+	usageCounts: Record<string, number>;
 }
 
 export const DEFAULT_SETTINGS: PluginSettings = {
@@ -24,6 +25,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 	inlineDisplay: false,
 	recentLimit: 30,
 	recentPaths: [],
+	usageCounts: {},
 };
 
 export interface MemeMetaRecord {
@@ -56,6 +58,7 @@ export interface MemeEntry {
 	tags: string[];
 	favorite: boolean;
 	lastUsedRank: number;
+	usageCount: number;
 	searchTokens: string;
 }
 
@@ -87,4 +90,5 @@ export interface ZipParseResult {
 	skippedCount: number;
 	duplicateCount: number;
 	rejectedPaths: string[];
+	importedMeta?: Record<string, MemeMetaRecord>;
 }

@@ -24,7 +24,12 @@ export class LibraryIndex {
 		this.app = plugin.app;
 		this.settings = settings;
 		this.saveSettings = saveSettings;
-		this.state = new LibraryIndexState(settings.libraryFolder, undefined, settings.recentPaths);
+		this.state = new LibraryIndexState(
+			settings.libraryFolder,
+			undefined,
+			settings.recentPaths,
+			settings.usageCounts
+		);
 		this.metaStore = new MetadataStore(this.app, settings.libraryFolder);
 		this.favoriteCommands = favoriteCommands;
 	}
@@ -61,6 +66,8 @@ export class LibraryIndex {
 		this.plugin.registerEvent(
 			this.app.vault.on("delete", (file: TAbstractFile) => {
 				if (file instanceof TFile && this.state.handleDelete(file.path)) {
+					this.settings.usageCounts = { ...this.state.getUsageCounts() };
+					void this.saveSettings();
 					this.metaStore.scheduleSave(this.state.getMetadata());
 					this.emitChange();
 				}
@@ -70,6 +77,8 @@ export class LibraryIndex {
 		this.plugin.registerEvent(
 			this.app.vault.on("rename", (file: TAbstractFile, oldPath: string) => {
 				if (file instanceof TFile && this.state.handleRename(oldPath, file.path)) {
+					this.settings.usageCounts = { ...this.state.getUsageCounts() };
+					void this.saveSettings();
 					this.metaStore.scheduleSave(this.state.getMetadata());
 					this.emitChange();
 				}
@@ -102,7 +111,12 @@ export class LibraryIndex {
 				}
 			});
 		}
-		this.state.rebuild(paths, metadata, this.settings.recentPaths);
+		this.state.rebuild(
+			paths,
+			metadata,
+			this.settings.recentPaths,
+			this.settings.usageCounts
+		);
 		this.emitChange();
 	}
 
@@ -122,6 +136,10 @@ export class LibraryIndex {
 
 	getFavoriteEntries(): MemeEntry[] {
 		return this.state.getFavoriteEntries();
+	}
+
+	getMostUsedEntries(): MemeEntry[] {
+		return this.state.getMostUsedEntries();
 	}
 
 	getFolders(): string[] {
@@ -161,7 +179,9 @@ export class LibraryIndex {
 			...this.settings.recentPaths.filter((p) => p !== relativePath),
 		].slice(0, this.settings.recentLimit);
 		this.settings.recentPaths = next;
+		this.settings.usageCounts[relativePath] = (this.settings.usageCounts[relativePath] ?? 0) + 1;
 		this.state.setRecentPaths(next);
+		this.state.setUsageCounts(this.settings.usageCounts);
 		await this.saveSettings();
 		this.emitChange();
 	}
